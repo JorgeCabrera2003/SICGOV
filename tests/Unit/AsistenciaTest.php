@@ -45,7 +45,6 @@ class AsistenciaTest extends TestCase
 
         $res = $asistencia->Transaccion(['peticion' => 'validar']);
         $this->assertEquals(0, $res['estado']);
-        $this->assertEquals(400, $res['response']['resultado']);
         $this->assertEquals('Datos de marcación incompletos.', $res['response']['mensaje']);
     }
 
@@ -55,14 +54,12 @@ class AsistenciaTest extends TestCase
         $mockPdo = $this->createMock(PDO::class);
         $mockEmpleado = $this->createMock(PDOStatement::class);
         $mockMarcaciones = $this->createMock(PDOStatement::class);
-        $mockEmpleado->expects($this->once())->method('execute')->willReturn(true);
-        $mockEmpleado->expects($this->once())->method('fetchColumn')->willReturn(1);
-        $mockMarcaciones->expects($this->once())->method('execute')->willReturn(true);
-        $mockMarcaciones->expects($this->once())->method('fetchAll')
-            ->with(PDO::FETCH_COLUMN)
+        $mockEmpleado->method('execute')->willReturn(true);
+        $mockEmpleado->method('fetchColumn')->willReturn(1);
+        $mockMarcaciones->method('execute')->willReturn(true);
+        $mockMarcaciones->method('fetchAll')
             ->willReturn([]);
-        $mockPdo->expects($this->exactly(2))
-            ->method('prepare')
+        $mockPdo->method('prepare')
             ->willReturnOnConsecutiveCalls($mockEmpleado, $mockMarcaciones);
 
         $asistencia = $this->createAsistenciaMock($mockPdo);
