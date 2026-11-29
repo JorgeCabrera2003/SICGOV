@@ -57,12 +57,11 @@ class AsistenciaTest extends TestCase
         $mockEmpleado->method('execute')->willReturn(true);
         $mockEmpleado->method('fetchColumn')->willReturn(1);
         $mockMarcaciones->method('execute')->willReturn(true);
-        $mockMarcaciones->method('fetchAll')
-            ->willReturn([]);
-        $mockPdo->method('prepare')
-            ->willReturnOnConsecutiveCalls($mockEmpleado, $mockMarcaciones);
+        $mockMarcaciones->method('fetchAll')->willReturn([]);
+        $mockPdo->method('prepare')->willReturnOnConsecutiveCalls($mockEmpleado, $mockMarcaciones);
 
         $asistencia = $this->createAsistenciaMock($mockPdo);
+
         $asistencia->setCedulaEmpleado('V-12345678');
         $asistencia->setFecha('2026-11-25');
         $asistencia->setTipoMarcacion('ENTRADA');
