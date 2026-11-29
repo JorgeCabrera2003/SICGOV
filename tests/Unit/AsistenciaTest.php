@@ -39,6 +39,10 @@ class AsistenciaTest extends TestCase
     public function testValidarAsistenciaRechazaDatosIncompletos(): void
     {
         $asistencia = new Asistencia();
+        $asistencia->setCedulaEmpleado('V-12345678');
+        $asistencia->setFecha('2026-11-25');
+        $asistencia->setTipoMarcacion('');
+
         $res = $asistencia->Transaccion(['peticion' => 'validar']);
         $this->assertEquals(0, $res['estado']);
         $this->assertEquals(400, $res['response']['resultado']);
