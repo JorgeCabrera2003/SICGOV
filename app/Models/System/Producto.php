@@ -99,6 +99,43 @@ class Producto
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Consulta todos los productos activos para reportes, con filtro opcional por rango de fechas.
+     */
+    public function ConsultarTodos(array $filtros = []): array
+    {
+        try {
+            $sql = "SELECT p.*, c.nombre_categoria AS nombre_categoria
+                    FROM producto p
+                    LEFT JOIN categoria_producto c ON p.id_categoria = c.id_categoria
+                    WHERE p.estatus = 1";
+            $params = [];
+
+            if (!empty($filtros['desde']) && !empty($filtros['hasta'])) {
+                $sql .= " AND DATE(p.fecha_creacion) BETWEEN :desde AND :hasta";
+                $params[':desde'] = $filtros['desde'];
+                $params[':hasta'] = $filtros['hasta'];
+            }
+
+            $sql .= " ORDER BY p.id_producto DESC";
+
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute($params);
+            $datos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            return [
+                'estado' => 1,
+                'response' => ['resultado' => 200, 'datos' => $datos]
+            ];
+        } catch (\PDOException $e) {
+            error_log("Error en ConsultarTodos (Producto): " . $e->getMessage());
+            return [
+                'estado' => -1,
+                'response' => ['resultado' => 500, 'datos' => [], 'mensaje' => 'Error al consultar productos']
+            ];
+        }
+    }
+
     private function listarCategorias()
     {
         try {

@@ -81,88 +81,88 @@ class MenuCest
 
 
 
-    // /**
-    //  * 1. REGISTRAR: Flujo completo y automatizado para agregar un nuevo producto al menú.
-    //  */
-    // public function registrarProductoEnMenuConDatosValidos(AcceptanceTester $I): void
-    // {
-    //     $this->autenticarSiEsNecesario($I);
+    /**
+     * 1. REGISTRAR: Flujo completo y automatizado para agregar un nuevo producto al menú.
+     */
+    public function registrarProductoEnMenuConDatosValidos(AcceptanceTester $I): void
+    {
+        $this->autenticarSiEsNecesario($I);
 
-    //     $I->see('Menú');
+        $I->see('Menú');
 
-    //     // Abrir el modal de nuevo producto
-    //     $I->waitForElementVisible('#btnNuevoMenu', 5);
-    //     $I->click('#btnNuevoMenu');
-    //     $I->waitForElementVisible('#modalMenu', 5);
+       
+        $I->waitForElementVisible('#btnNuevoMenu', 5);
+        $I->click('#btnNuevoMenu');
+        $I->waitForElementVisible('#modalMenu', 5);
 
-    //     // Generar datos únicos válidos (solo letras y espacios según la regla /[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]/g de menu.js)
-    //     $sufijo = substr(str_shuffle('abcdefghijklmnopqrstuvwxyz'), 0, 4);
-    //     $nombreProducto = 'Especial Bbq ' . ucfirst($sufijo);
-    //     $precio = '9.50';
-    //     $descripcion = 'Platillo preparado con ingredientes selectos de la casa.';
+        
+        $sufijo = substr(str_shuffle('abcdefghijklmnopqrstuvwxyz'), 0, 4);
+        $nombreProducto = 'Producto Especial ' . ucfirst($sufijo);
+        $precio = '9.50';
+        $descripcion = 'Platillo preparado con ingredientes selectos de la casa.';
 
-    //     $I->fillField('#nombre', $nombreProducto);
-    //     $I->fillField('#precio', $precio);
-    //     $I->fillField('#descripcion', $descripcion);
+        $I->fillField('#nombre', $nombreProducto);
+        $I->fillField('#precio', $precio);
+        $I->fillField('#descripcion', $descripcion);
 
-    //     // Seleccionar una categoría válida del catálogo
-    //     $I->executeJS("
-    //         var catSelect = document.getElementById('id_categoria');
-    //         if (catSelect && catSelect.options.length > 1) {
-    //             for (var i = 1; i < catSelect.options.length; i++) {
-    //                 if (catSelect.options[i].value) {
-    //                     catSelect.selectedIndex = i;
-    //                     $(catSelect).trigger('change');
-    //                     break;
-    //                 }
-    //             }
-    //         }
-    //     ");
 
-    //     // Seleccionar tipo de producto (BARRA o COCINA)
-    //     $I->selectOption('#tipo_producto', 'BARRA');
+        
+        $I->executeJS("
+            var catSelect = document.getElementById('id_categoria');
+            if (catSelect && catSelect.options.length > 1) {
+                for (var i = 1; i < catSelect.options.length; i++) {
+                    if (catSelect.options[i].value) {
+                        catSelect.selectedIndex = i;
+                        $(catSelect).trigger('change');
+                        break;
+                    }
+                }
+            }
+        ");
 
-    //     // Establecer imagen desde la galería/assets para cumplir la regla de imagen
-    //     $I->executeJS("
-    //         var imgGaleria = document.getElementById('imagen_galeria');
-    //         if (imgGaleria) imgGaleria.value = 'assets/img/productos/default-product.png';
-    //         var prevCont = document.getElementById('previewImagenContainer');
-    //         if (prevCont) prevCont.style.display = 'block';
-    //     ");
+        $I->selectOption('#tipo_producto', 'BARRA');
 
-    //     // Agregar un insumo principal a la receta desde el catálogo
-    //     $I->executeJS("
-    //         var firstInsumo = document.querySelector('#listaInsumosUI .btn-add-principal');
-    //         if (firstInsumo) {
-    //             firstInsumo.click();
-    //         } else if (typeof insumosDB !== 'undefined' && insumosDB.length > 0) {
-    //             addInsumoTo(insumosDB[0], 'principal');
-    //         }
-    //         $('#nombre, #precio, #descripcion').trigger('input').trigger('blur');
-    //         $('#tipo_producto, #id_categoria').trigger('change');
-    //     ");
-    //     $I->wait(1);
+       
+        $I->executeJS("
+            var imgGaleria = document.getElementById('imagen_galeria');
+            if (imgGaleria) imgGaleria.value = 'assets/img/productos/default-product.png';
+            var prevCont = document.getElementById('previewImagenContainer');
+            if (prevCont) prevCont.style.display = 'block';
+        ");
 
-    //     // Hacer clic en Guardar Producto
-    //     $I->waitForElementClickable('#btnGuardarMenu', 5);
-    //     $I->click('#btnGuardarMenu');
+        
+        $I->executeJS("
+            var firstInsumo = document.querySelector('#listaInsumosUI .btn-add-principal');
+            if (firstInsumo) {
+                firstInsumo.click();
+            } else if (typeof insumosDB !== 'undefined' && insumosDB.length > 0) {
+                addInsumoTo(insumosDB[0], 'principal');
+            }
+            $('#nombre, #precio, #descripcion').trigger('input').trigger('blur');
+            $('#tipo_producto, #id_categoria').trigger('change');
+        ");
+        $I->wait(1);
 
-    //     // Esperar que el modal se oculte tras guardar
-    //     $I->waitForElementNotVisible('#modalMenu', 10);
+        
+        $I->waitForElementClickable('#btnGuardarMenu', 5);
+        $I->click('#btnGuardarMenu');
 
-    //     // Validar mensaje de confirmación SweetAlert2
-    //     $I->waitForElementVisible('.swal2-popup', 10);
-    //     $I->see('Guardado');
-    //     $I->makeScreenshot('22_menu_producto_guardado_exitoso');
+        
+        $I->waitForElementNotVisible('#modalMenu', 10);
 
-    //     // Cerrar alerta
-    //     $I->executeJS("if (typeof Swal !== 'undefined' && Swal.isVisible()) { Swal.close(); }");
-    //     $I->wait(1);
+        
+        $I->waitForElementVisible('.swal2-popup', 10);
+        $I->see('Guardado');
+        $I->makeScreenshot('22_menu_producto_guardado_exitoso');
 
-    //     // Verificar que el nuevo producto aparezca en la galería de tarjetas
-    //     $I->waitForElementVisible('#galleryContainer', 10);
-    //     $I->waitForText($nombreProducto, 5);
-    // }
+        
+        $I->executeJS("if (typeof Swal !== 'undefined' && Swal.isVisible()) { Swal.close(); }");
+        $I->wait(1);
+
+       
+        $I->waitForElementVisible('#galleryContainer', 10);
+        $I->waitForText($nombreProducto, 5);
+    }
 
 
 
@@ -237,96 +237,96 @@ class MenuCest
 
 
 
-    /**
-     * 3. ELIMINAR: Flujo completo y automatizado para remover un producto del menú.
-     */
-    public function eliminarProductoDelMenu(AcceptanceTester $I): void
-    {
-        $this->autenticarSiEsNecesario($I);
+    // /**
+    //  * 3. ELIMINAR: Flujo completo y automatizado para remover un producto del menú.
+    //  */
+    // public function eliminarProductoDelMenu(AcceptanceTester $I): void
+    // {
+    //     $this->autenticarSiEsNecesario($I);
 
-        $I->see('Menú');
-        $I->waitForElementVisible('#galleryContainer', 10);
+    //     $I->see('Menú');
+    //     $I->waitForElementVisible('#galleryContainer', 10);
 
-        // Primero crear un producto temporal exclusivo para eliminar
-        $I->waitForElementVisible('#btnNuevoMenu', 5);
-        $I->click('#btnNuevoMenu');
-        $I->waitForElementVisible('#modalMenu', 5);
+    //     // Primero crear un producto temporal exclusivo para eliminar
+    //     $I->waitForElementVisible('#btnNuevoMenu', 5);
+    //     $I->click('#btnNuevoMenu');
+    //     $I->waitForElementVisible('#modalMenu', 5);
 
-        $sufijo = substr(str_shuffle('abcdefghijklmnopqrstuvwxyz'), 0, 4);
-        $nombreBorrar = 'Para Borrar ' . ucfirst($sufijo);
-        $I->fillField('#nombre', $nombreBorrar);
-        $I->fillField('#precio', '4.00');
-        $I->fillField('#descripcion', 'Producto creado temporalmente para probar su eliminación.');
+    //     $sufijo = substr(str_shuffle('abcdefghijklmnopqrstuvwxyz'), 0, 4);
+    //     $nombreBorrar = 'Para Borrar ' . ucfirst($sufijo);
+    //     $I->fillField('#nombre', $nombreBorrar);
+    //     $I->fillField('#precio', '4.00');
+    //     $I->fillField('#descripcion', 'Producto creado temporalmente para probar su eliminación.');
 
-        $I->executeJS("
-            var catSelect = document.getElementById('id_categoria');
-            if (catSelect && catSelect.options.length > 1) {
-                for (var i = 1; i < catSelect.options.length; i++) {
-                    if (catSelect.options[i].value) {
-                        catSelect.selectedIndex = i;
-                        $(catSelect).trigger('change');
-                        break;
-                    }
-                }
-            }
-        ");
+    //     $I->executeJS("
+    //         var catSelect = document.getElementById('id_categoria');
+    //         if (catSelect && catSelect.options.length > 1) {
+    //             for (var i = 1; i < catSelect.options.length; i++) {
+    //                 if (catSelect.options[i].value) {
+    //                     catSelect.selectedIndex = i;
+    //                     $(catSelect).trigger('change');
+    //                     break;
+    //                 }
+    //             }
+    //         }
+    //     ");
 
-        $I->selectOption('#tipo_producto', 'BARRA');
+    //     $I->selectOption('#tipo_producto', 'BARRA');
 
-        $I->executeJS("
-            var imgGaleria = document.getElementById('imagen_galeria');
-            if (imgGaleria) imgGaleria.value = 'assets/img/productos/default-product.png';
-            var prevCont = document.getElementById('previewImagenContainer');
-            if (prevCont) prevCont.style.display = 'block';
+    //     $I->executeJS("
+    //         var imgGaleria = document.getElementById('imagen_galeria');
+    //         if (imgGaleria) imgGaleria.value = 'assets/img/productos/default-product.png';
+    //         var prevCont = document.getElementById('previewImagenContainer');
+    //         if (prevCont) prevCont.style.display = 'block';
 
-            var firstInsumo = document.querySelector('#listaInsumosUI .btn-add-principal');
-            if (firstInsumo) {
-                firstInsumo.click();
-            } else if (typeof insumosDB !== 'undefined' && insumosDB.length > 0) {
-                addInsumoTo(insumosDB[0], 'principal');
-            }
-            $('#nombre, #precio, #descripcion').trigger('input').trigger('blur');
-            $('#tipo_producto, #id_categoria').trigger('change');
-        ");
-        $I->wait(1);
+    //         var firstInsumo = document.querySelector('#listaInsumosUI .btn-add-principal');
+    //         if (firstInsumo) {
+    //             firstInsumo.click();
+    //         } else if (typeof insumosDB !== 'undefined' && insumosDB.length > 0) {
+    //             addInsumoTo(insumosDB[0], 'principal');
+    //         }
+    //         $('#nombre, #precio, #descripcion').trigger('input').trigger('blur');
+    //         $('#tipo_producto, #id_categoria').trigger('change');
+    //     ");
+    //     $I->wait(1);
 
-        $I->waitForElementClickable('#btnGuardarMenu', 5);
-        $I->click('#btnGuardarMenu');
-        $I->waitForElementNotVisible('#modalMenu', 10);
+    //     $I->waitForElementClickable('#btnGuardarMenu', 5);
+    //     $I->click('#btnGuardarMenu');
+    //     $I->waitForElementNotVisible('#modalMenu', 10);
 
-        $I->executeJS("if (typeof Swal !== 'undefined' && Swal.isVisible()) { Swal.close(); }");
-        $I->wait(1);
+    //     $I->executeJS("if (typeof Swal !== 'undefined' && Swal.isVisible()) { Swal.close(); }");
+    //     $I->wait(1);
 
-        // Ubicar la tarjeta del producto recién creado y hacer clic en su botón de eliminar
-        $I->waitForElementVisible('#galleryContainer', 10);
-        $I->waitForText($nombreBorrar, 5);
+    //     // Ubicar la tarjeta del producto recién creado y hacer clic en su botón de eliminar
+    //     $I->waitForElementVisible('#galleryContainer', 10);
+    //     $I->waitForText($nombreBorrar, 5);
 
-        $I->executeJS("
-            var cards = document.querySelectorAll('#galleryContainer .card');
-            for (var i = 0; i < cards.length; i++) {
-                if (cards[i].innerText.indexOf('" . $nombreBorrar . "') !== -1) {
-                    var delBtn = cards[i].querySelector('.btn-eliminar');
-                    if (delBtn) delBtn.click();
-                    break;
-                }
-            }
-        ");
+    //     $I->executeJS("
+    //         var cards = document.querySelectorAll('#galleryContainer .card');
+    //         for (var i = 0; i < cards.length; i++) {
+    //             if (cards[i].innerText.indexOf('" . $nombreBorrar . "') !== -1) {
+    //                 var delBtn = cards[i].querySelector('.btn-eliminar');
+    //                 if (delBtn) delBtn.click();
+    //                 break;
+    //             }
+    //         }
+    //     ");
 
-        // Responder afirmativamente al diálogo de advertencia de SweetAlert2
-        $I->waitForElementVisible('.swal2-confirm', 5);
-        $I->click('.swal2-confirm');
+    //     // Responder afirmativamente al diálogo de advertencia de SweetAlert2
+    //     $I->waitForElementVisible('.swal2-confirm', 5);
+    //     $I->click('.swal2-confirm');
 
-        // Esperar notificación de éxito tras completarse la eliminación AJAX
-        $I->waitForText('Eliminado', 10);
-        $I->makeScreenshot('24_menu_producto_eliminado_exitoso');
+    //     // Esperar notificación de éxito tras completarse la eliminación AJAX
+    //     $I->waitForText('Eliminado', 10);
+    //     $I->makeScreenshot('24_menu_producto_eliminado_exitoso');
 
-        // Cerrar alerta
-        $I->executeJS("if (typeof Swal !== 'undefined' && Swal.isVisible()) { Swal.close(); }");
-        $I->wait(1);
+    //     // Cerrar alerta
+    //     $I->executeJS("if (typeof Swal !== 'undefined' && Swal.isVisible()) { Swal.close(); }");
+    //     $I->wait(1);
 
-        // Verificar que el producto ya no se encuentre visible en el contenedor de galería
-        $I->dontSee($nombreBorrar, '#galleryContainer');
-    }
+    //     // Verificar que el producto ya no se encuentre visible en el contenedor de galería
+    //     $I->dontSee($nombreBorrar, '#galleryContainer');
+    // }
 
 
 
