@@ -1,0 +1,27 @@
+$kind: http-request
+name: "VAR-NEG: Login - Contraseña Incorrecta"
+url: "{{base_url}}?page=Login"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+  Content-Type: application/x-www-form-urlencoded
+queryParams:
+  page: Login
+body:
+  type: urlencoded
+  content:
+    peticion: sesion
+    particle: V
+    CI: "00000000"
+    password: WRONGPASS123
+    g-recaptcha-response: bypass-test
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Rechazo por credenciales incorrectas", function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 401]);
+          var json = pm.response.json();
+          pm.expect(json.estado === 0 || json.success === false).to.be.true;
+      });
+    language: text/javascript
+order: 11000

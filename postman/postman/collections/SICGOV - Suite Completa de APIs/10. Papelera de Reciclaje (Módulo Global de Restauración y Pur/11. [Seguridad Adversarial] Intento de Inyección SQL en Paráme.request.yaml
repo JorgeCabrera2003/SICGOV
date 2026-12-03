@@ -1,0 +1,25 @@
+$kind: http-request
+name: 11. [Seguridad Adversarial] Intento de Inyección SQL en Parámetro Módulo
+url: "{{base_url}}?page=Papelera"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Papelera
+body:
+  type: urlencoded
+  content:
+    peticion: restaurar
+    modulo: CLIENTES' OR '1'='1' --
+    id: "1"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Inyección SQL en módulo es rechazada con 400 Bad Request', function () {
+          pm.expect(pm.response.code).to.equal(400);
+          var res = pm.response.json();
+          pm.expect(res.resultado).to.equal(400);
+          pm.expect(res.mensaje).to.equal('Módulo no soportado');
+      });
+    language: text/javascript
+order: 11000

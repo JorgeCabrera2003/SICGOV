@@ -1,0 +1,22 @@
+$kind: http-request
+description: 'Endpoint automatizado VAR-NEG: Asistencia - Marcaje Cédula Inexistente'
+url: '{{base_url}}?page=Asistencia&type=publico'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Asistencia
+  type: publico
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    tipo_doc: V
+    cedula_empleado: '99999998'
+    tipo_marcacion: ENTRADA
+scripts:
+- type: afterResponse
+  code: "pm.test('VAR-NEG: Asistencia - Cédula Inexistente - Status HTTP esperado (404)', function () {\n    pm.expect(pm.response.code).to.be.oneOf([404]);\n\
+    });\npm.test('VAR-NEG: Asistencia - Cédula Inexistente - Respuesta JSON válida y < 5000 ms', function () {\n    pm.expect(pm.response.responseTime).to.be.below(5000);\n\
+    \    var ct = pm.response.headers.get('Content-Type') || '';\n    if (pm.response.code !== 204) {\n        var j = pm.response.json();\n\
+    \        pm.expect(j).to.be.an('object');\n    }\n});\npm.expect(pm.response.json().resultado).to.equal(404);"

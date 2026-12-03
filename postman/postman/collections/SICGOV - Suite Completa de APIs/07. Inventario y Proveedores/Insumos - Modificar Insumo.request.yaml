@@ -1,0 +1,32 @@
+$kind: http-request
+description: Actualiza especificaciones del insumo.
+url: "{{base_url}}?page=Insumo"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Insumo
+body:
+  type: urlencoded
+  content:
+    peticion: modificar
+    id: INSU001
+    nombre: Aceite de Oliva Extra Virgen Español
+    stock_minimo: "8"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Insumos - Modificar Insumo - Responde con código HTTP esperado', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201, 302, 400, 403, 404]);
+      });
+      pm.test('Insumos - Modificar Insumo - Tiempo de respuesta menor a 2000 ms', function () {
+          pm.expect(pm.response.responseTime).to.be.below(2000);
+      });
+      pm.test('Insumos - Modificar Insumo - Contrato JSON válido o redirección', function () {
+          if (pm.response.headers.get('Content-Type') && pm.response.headers.get('Content-Type').includes('application/json')) {
+              var jsonData = pm.response.json();
+              pm.expect(jsonData).to.be.an('object');
+          }
+      });
+    language: text/javascript
+order: 6000

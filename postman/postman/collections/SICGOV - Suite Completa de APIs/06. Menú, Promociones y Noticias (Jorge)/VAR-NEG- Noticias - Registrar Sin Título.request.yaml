@@ -1,0 +1,18 @@
+$kind: http-request
+description: 'Endpoint automatizado VAR-NEG: Noticias - Registrar Sin Título'
+url: '{{base_url}}?page=Noticia'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Noticia
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    titulo: ''
+    contenido: Texto sin título
+    estatus: '1'
+scripts:
+- type: afterResponse
+  code: "pm.test(\"Rechazo por título vacío\", function () {\n    pm.expect(pm.response.code).to.be.oneOf([400, 422]);\n});"

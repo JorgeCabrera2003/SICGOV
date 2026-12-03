@@ -1,0 +1,27 @@
+$kind: http-request
+description: Aplica la máquina de estados estricta y descuenta/restaura insumos.
+url: "{{base_url}}?page=Pedido"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Pedido
+body:
+  type: urlencoded
+  content:
+    peticion: cambiar_estado
+    id_pedido: "{{target_id_pedido}}"
+    estado: CONFIRMADO
+    action: cambiar_estado
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code es 200 OK', function () {
+          pm.expect(pm.response.code).to.equal(200);
+      });
+      pm.test('Transición de estado del pedido procesada', function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData).to.have.property('success');
+      });
+    language: text/javascript
+order: 3000

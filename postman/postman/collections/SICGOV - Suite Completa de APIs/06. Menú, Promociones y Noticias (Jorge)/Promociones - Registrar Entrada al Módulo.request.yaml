@@ -1,0 +1,18 @@
+$kind: http-request
+description: Endpoint automatizado Promociones - Registrar Entrada al Módulo
+url: '{{base_url}}?page=Promocion'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Promocion
+body:
+  type: urlencoded
+  content:
+    peticion: entrada
+scripts:
+- type: afterResponse
+  code: "pm.test('Promociones - Entrada - Status HTTP esperado (204)', function () {\n    pm.expect(pm.response.code).to.be.oneOf([204]);\n\
+    });\npm.test('Promociones - Entrada - Respuesta JSON válida y < 5000 ms', function () {\n    pm.expect(pm.response.responseTime).to.be.below(5000);\n\
+    \    var ct = pm.response.headers.get('Content-Type') || '';\n    if (pm.response.code !== 204) {\n        var j = pm.response.json();\n\
+    \        pm.expect(j).to.be.an('object');\n    }\n});"

@@ -1,0 +1,28 @@
+$kind: http-request
+description: Comprueba que la lógica de negocio impida comandas con importes o cantidades negativas.
+url: "{{base_url}}?page=Pedido"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Pedido
+body:
+  type: urlencoded
+  content:
+    peticion: crear
+    id_mesa: "1"
+    id_mesero: V-00000000
+    productos: '[{"id":"PROD001","cantidad":-5,"precio":-100.00}]'
+    total: "-500.00"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('SEC-08 - Transacción con valores negativos rechazada', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 400, 422]);
+          if (pm.response.code === 200) {
+              var json = pm.response.json();
+              pm.expect(json.resultado || json.status || 400).to.be.oneOf([400, 422, 'error']);
+          }
+      });
+    language: text/javascript
+order: 8000

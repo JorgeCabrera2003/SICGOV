@@ -1,0 +1,20 @@
+$kind: http-request
+description: 'Endpoint automatizado VAR-NEG: Empleados - Cédula Duplicada'
+url: '{{base_url}}?page=Empleado'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Empleado
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    cedula: V-00000000
+    nombre: Duplicado
+    apellido: Test
+    id_cargo: CARG001
+scripts:
+- type: afterResponse
+  code: "pm.test('Rechazo cédula duplicada de empleado', function () {\n    pm.expect(pm.response.code).to.be.oneOf([400,\
+    \ 409]);\n});"

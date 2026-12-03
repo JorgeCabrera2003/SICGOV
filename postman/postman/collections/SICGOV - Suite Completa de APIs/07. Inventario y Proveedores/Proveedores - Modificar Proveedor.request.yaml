@@ -1,0 +1,32 @@
+$kind: http-request
+description: Actualiza datos de contacto y comerciales.
+url: "{{base_url}}?page=Proveedor"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Proveedor
+body:
+  type: urlencoded
+  content:
+    peticion: modificar
+    rif: J-309988776
+    nombre: Distribuidora Gourmet Internacional C.A.
+    telefono: "02512345678"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Proveedores - Modificar Proveedor - Responde con código HTTP esperado', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201, 302, 400, 403, 404]);
+      });
+      pm.test('Proveedores - Modificar Proveedor - Tiempo de respuesta menor a 2000 ms', function () {
+          pm.expect(pm.response.responseTime).to.be.below(2000);
+      });
+      pm.test('Proveedores - Modificar Proveedor - Contrato JSON válido o redirección', function () {
+          if (pm.response.headers.get('Content-Type') && pm.response.headers.get('Content-Type').includes('application/json')) {
+              var jsonData = pm.response.json();
+              pm.expect(jsonData).to.be.an('object');
+          }
+      });
+    language: text/javascript
+order: 14000

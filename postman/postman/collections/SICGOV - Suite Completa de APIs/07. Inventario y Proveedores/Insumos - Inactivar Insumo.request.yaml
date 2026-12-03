@@ -1,0 +1,30 @@
+$kind: http-request
+description: Envía el insumo a la papelera de reciclaje.
+url: "{{base_url}}?page=Insumo"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Insumo
+body:
+  type: urlencoded
+  content:
+    peticion: eliminar
+    id: INSU999
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Insumos - Inactivar Insumo - Responde con código HTTP esperado', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201, 302, 400, 403, 404]);
+      });
+      pm.test('Insumos - Inactivar Insumo - Tiempo de respuesta menor a 2000 ms', function () {
+          pm.expect(pm.response.responseTime).to.be.below(2000);
+      });
+      pm.test('Insumos - Inactivar Insumo - Contrato JSON válido o redirección', function () {
+          if (pm.response.headers.get('Content-Type') && pm.response.headers.get('Content-Type').includes('application/json')) {
+              var jsonData = pm.response.json();
+              pm.expect(jsonData).to.be.an('object');
+          }
+      });
+    language: text/javascript
+order: 7000

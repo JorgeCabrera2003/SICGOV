@@ -1,0 +1,31 @@
+$kind: http-request
+name: Insumos - Consultar Movimientos / Kardex
+description: Obtiene la trazabilidad de entradas, salidas y mermas.
+url: "{{base_url}}?page=Insumo"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Insumo
+body:
+  type: urlencoded
+  content:
+    peticion: kardex
+    id_insumo: INSU001
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Insumos - Consultar Movimientos / Kardex - Responde con código HTTP esperado', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201, 302, 400, 403, 404]);
+      });
+      pm.test('Insumos - Consultar Movimientos / Kardex - Tiempo de respuesta menor a 2000 ms', function () {
+          pm.expect(pm.response.responseTime).to.be.below(2000);
+      });
+      pm.test('Insumos - Consultar Movimientos / Kardex - Contrato JSON válido o redirección', function () {
+          if (pm.response.headers.get('Content-Type') && pm.response.headers.get('Content-Type').includes('application/json')) {
+              var jsonData = pm.response.json();
+              pm.expect(jsonData).to.be.an('object');
+          }
+      });
+    language: text/javascript
+order: 9000

@@ -1,0 +1,25 @@
+$kind: http-request
+url: "{{base_url}}?page=Papelera"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Papelera
+body:
+  type: urlencoded
+  content:
+    peticion: restaurar
+    modulo: EMPLEADOS
+    id: V-12345677
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code es 200 OK', function () {
+          pm.expect(pm.response.code).to.equal(200);
+      });
+      pm.test('Empleado restaurado exitosamente', function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData.resultado).to.equal(200);
+      });
+    language: text/javascript
+order: 3000

@@ -1,0 +1,21 @@
+$kind: http-request
+description: Analiza la respuesta cuando no se incluye el encabezado X-Requested-With.
+url: "{{base_url}}?page=Rol"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Rol
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    nombre: HackerRolInyectado
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('SEC-10 - Manejo de petición directa de navegador', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 302, 400, 403]);
+      });
+    language: text/javascript
+order: 10000

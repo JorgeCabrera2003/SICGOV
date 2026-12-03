@@ -1,0 +1,33 @@
+$kind: http-request
+description: Endpoint automatizado Turnos - Registrar Nuevo Turno
+url: '{{base_url}}?page=Turno'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Turno
+body:
+  type: urlencoded
+  content:
+    modulo: Turno
+    peticion: registrar
+    nombre: '{{turno_test_nombre}}'
+    hora_inicio: '19:00'
+    hora_fin: '23:00'
+    minuto_tolerancia: '15'
+scripts:
+- type: beforeRequest
+  code: 'var letters = ''ABCDEFGHIJKLMNOPQRSTUVWXYZ'';
+
+    var tag = ''''; for (var i=0;i<5;i++) tag += letters.charAt(Math.floor(Math.random()*26));
+
+    pm.collectionVariables.set(''turno_test_nombre'', ''Turno Nocturno '' + tag);
+
+    pm.environment.set(''turno_test_nombre'', ''Turno Nocturno '' + tag);'
+- type: afterResponse
+  code: "pm.test('Turnos - Registrar Nuevo Turno - Status HTTP esperado (200, 201)', function () {\n    pm.expect(pm.response.code).to.be.oneOf([200,\
+    \ 201]);\n});\npm.test('Turnos - Registrar Nuevo Turno - Respuesta JSON válida y < 5000 ms', function () {\n    pm.expect(pm.response.responseTime).to.be.below(5000);\n\
+    \    var ct = pm.response.headers.get('Content-Type') || '';\n    if (pm.response.code !== 204) {\n        var j = pm.response.json();\n\
+    \        pm.expect(j).to.be.an('object');\n    }\n});\nvar j = pm.response.json();\npm.expect(j.resultado).to.be.oneOf([200,\
+    \ 201]);\nif (j.id_turno) { pm.environment.set('target_id_turno', j.id_turno); pm.collectionVariables.set('target_id_turno',\
+    \ j.id_turno); }"

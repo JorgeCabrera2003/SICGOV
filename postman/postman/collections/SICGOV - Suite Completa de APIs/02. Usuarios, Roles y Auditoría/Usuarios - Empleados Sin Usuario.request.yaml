@@ -1,0 +1,28 @@
+$kind: http-request
+url: "{{base_url}}?page=Usuario"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Usuario
+body:
+  type: urlencoded
+  content:
+    peticion: empleados-sin-usuario
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code es 200 OK', function () {
+          pm.expect(pm.response.code).to.equal(200);
+      });
+      pm.test('Retorna lista de empleados sin usuario asignado', function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData.resultado).to.equal(200);
+          pm.expect(Array.isArray(jsonData.datos)).to.be.true;
+          if (jsonData.datos.length > 0) {
+              pm.environment.set('test_emp_sin_user', jsonData.datos[0].cedula);
+              pm.collectionVariables.set('test_emp_sin_user', jsonData.datos[0].cedula);
+          }
+      });
+    language: text/javascript
+order: 3000

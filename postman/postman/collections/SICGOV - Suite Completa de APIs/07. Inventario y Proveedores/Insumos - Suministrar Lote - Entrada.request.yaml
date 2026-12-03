@@ -1,0 +1,35 @@
+$kind: http-request
+name: Insumos - Suministrar Lote / Entrada
+description: Registra una compra e incrementa el stock en el kardex.
+url: "{{base_url}}?page=Insumo"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Insumo
+body:
+  type: urlencoded
+  content:
+    peticion: suministrar
+    id_insumo: INSU001
+    id_proveedor: PROV001
+    cantidad: "20"
+    costo_unitario: "15.00"
+    num_factura: FACT-2026-001
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Insumos - Suministrar Lote / Entrada - Responde con código HTTP esperado', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201, 302, 400, 403, 404]);
+      });
+      pm.test('Insumos - Suministrar Lote / Entrada - Tiempo de respuesta menor a 2000 ms', function () {
+          pm.expect(pm.response.responseTime).to.be.below(2000);
+      });
+      pm.test('Insumos - Suministrar Lote / Entrada - Contrato JSON válido o redirección', function () {
+          if (pm.response.headers.get('Content-Type') && pm.response.headers.get('Content-Type').includes('application/json')) {
+              var jsonData = pm.response.json();
+              pm.expect(jsonData).to.be.an('object');
+          }
+      });
+    language: text/javascript
+order: 8000

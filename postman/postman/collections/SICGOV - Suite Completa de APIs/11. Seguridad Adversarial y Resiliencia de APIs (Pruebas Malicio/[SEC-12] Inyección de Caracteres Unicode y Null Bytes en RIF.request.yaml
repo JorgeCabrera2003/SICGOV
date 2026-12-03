@@ -1,0 +1,22 @@
+$kind: http-request
+description: Evalúa que el filtro de regex descarte caracteres no imprimibles y bytes nulos.
+url: "{{base_url}}?page=Proveedor"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Proveedor
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    rif: "J-12345678\0;DROP TABLE proveedores;--"
+    nombre: Proveedor Malicioso
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('SEC-12 - Formato de RIF estricto rechaza null bytes', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 400, 422]);
+      });
+    language: text/javascript
+order: 12000

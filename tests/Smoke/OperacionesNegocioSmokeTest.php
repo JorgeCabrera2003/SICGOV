@@ -11,6 +11,7 @@ use App\Models\Security\Noticia;
 use App\Models\System\Mesas;
 use App\Models\System\Areas;
 use App\Models\System\Menu;
+use App\Models\Security\Media;
 
 /**
  * Pruebas de Humo: Operaciones Vitales de Negocio (Módulos Críticos)
@@ -121,5 +122,16 @@ class OperacionesNegocioSmokeTest extends TestCase
         $this->assertEquals(1, $resultado['estado'] ?? 0, 'La consulta de áreas debe ser exitosa.');
         $this->assertEquals(200, $resultado['response']['resultado'] ?? 0);
         $this->assertIsArray($resultado['response']['datos'] ?? null);
+    }
+
+    /**
+     * Humo 8: Comprueba que el módulo de Galería y Medios pueda listar archivos multimedia sin errores.
+     */
+    public function test_humo_galeria_medios_listar_archivos_activo(): void
+    {
+        $mediaModel = new Media();
+        $archivos = $mediaModel->listarArchivos('noticias');
+
+        $this->assertIsArray($archivos, 'El listado de archivos de galería debe retornar un array.');
     }
 }

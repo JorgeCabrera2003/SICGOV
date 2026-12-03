@@ -1,0 +1,27 @@
+$kind: http-request
+name: "VAR-NEG: Reservación - Validar Fecha en el Pasado"
+url: "{{base_url}}?page=Reservacion"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+  Content-Type: application/x-www-form-urlencoded
+queryParams:
+  page: Reservacion
+body:
+  type: urlencoded
+  content:
+    peticion: validar
+    fecha: "2020-01-01"
+    hora: "19:00"
+    hora_fin: "21:00"
+    cantidad_personas: "4"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Rechazo de fecha retroactiva", function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 400]);
+          var json = pm.response.json();
+          pm.expect(json.estado === 0 || json.disponible === false).to.be.true;
+      });
+    language: text/javascript
+order: 16000

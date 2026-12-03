@@ -1,0 +1,27 @@
+$kind: http-request
+description: Endpoint automatizado Promociones - Modificar Promoción
+url: '{{base_url}}?page=Promocion'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Promocion
+body:
+  type: urlencoded
+  content:
+    peticion: modificar
+    id_promocion: '{{target_id_promocion}}'
+    nombre: '{{promo_nueva_nombre}} Modificada'
+    tipo_descuento: PORCENTAJE
+    valor_descuento: '25'
+    descripcion: Actualización de promoción automatizada
+    fecha_inicio: '{{promo_start_date}}'
+    fecha_fin: '{{promo_end_date}}'
+    hora_inicio: '12:00'
+    hora_fin: '23:00'
+    id_producto: '{{target_id_producto}}'
+scripts:
+- type: afterResponse
+  code: "pm.test('Status code es 200 OK', function () {\n    pm.expect(pm.response.code).to.equal(200);\n});\npm.test('Modificación\
+    \ de promoción procesada', function () {\n    var jsonData = pm.response.json();\n    pm.expect(jsonData).to.have.any.keys('resultado',\
+    \ 'mensaje');\n});"

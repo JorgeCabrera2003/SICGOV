@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{base_url}}?page=Papelera"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Papelera
+body:
+  type: urlencoded
+  content:
+    peticion: accion_maliciosa_desconocida
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Petición inválida rechazada con 400 Bad Request', function () {
+          pm.expect(pm.response.code).to.equal(400);
+          var res = pm.response.json();
+          pm.expect(res.resultado).to.equal(400);
+          pm.expect(res.mensaje).to.equal('Petición no válida');
+      });
+    language: text/javascript
+order: 12000

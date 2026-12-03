@@ -4,6 +4,9 @@ namespace Tests\Acceptance;
 
 use Tests\Support\AcceptanceTester;
 
+/**
+ * Suite de Aceptación / Interfaz (Selenium WebDriver) para RF-08.3: Áreas de Mesas y RF-08: Mesas.
+ */
 class MesaAreaCest
 {
     private string $cookieSession = '';
@@ -33,19 +36,83 @@ class MesaAreaCest
         }
     }
 
-    public function capturarModuloAreas(AcceptanceTester $I): void
+    /**
+     * Ciclo CRUD completo en Áreas de Mesas (RF-08.3.1, RF-08.3.2, RF-08.3.2.1, RF-08.3.2.2)
+     */
+    public function probarFlujoCRUDCompletoAreas(AcceptanceTester $I): void
     {
         $I->amOnPage('/?page=Areas');
-        $I->waitForElementVisible('body', 5);
-        $I->wait(2);
-        $I->makeScreenshot('31_areas_panel_principal');
+        $I->waitForElementVisible('#tablaAreas', 10);
+        $I->wait(1);
+        $I->makeScreenshot('area_1_listar_tabla');
 
-        // Modal de Registro Área
-        $I->executeJS("var b = document.getElementById('btn-nuevo') || document.querySelector('button[data-bs-target=\"#modalArea\"]') || document.querySelector('.btn-nuevo'); if(b) b.click();");
+        $nombreArea = 'Area Test ' . date('His');
+        $nombreAreaEdit = $nombreArea . ' Edit';
+
+        // REGISTRAR (RF-08.3.1)
+        $I->click('#btnNuevaArea');
+        $I->waitForElementVisible('#modalArea', 5);
+        $I->waitForElementVisible('#nombre', 5);
+        $I->makeScreenshot('area_2_modal_abierto');
+
+        $I->fillField('#nombre', $nombreArea);
+        $I->makeScreenshot('area_3_modal_lleno');
+        $I->click('#btnGuardarArea');
+        $I->wait(2);
+        $I->makeScreenshot('area_4_alerta_registrada');
+        $I->executeJS("var btn = document.querySelector('.swal2-confirm'); if(btn) btn.click();");
         $I->wait(1);
-        $I->makeScreenshot('32_areas_modal_registro');
-        $I->executeJS("var m = document.querySelector('.modal.show'); if(m) { var inst = bootstrap.Modal.getInstance(m); if(inst) inst.hide(); }");
+
+        // Filtrar y verificar en DataTable (RF-08.3.2)
+        $I->executeJS("
+            var inp = document.querySelector('#tablaAreas_filter input, input[type=\"search\"]');
+            if(inp) { inp.value = '$nombreArea'; inp.dispatchEvent(new Event('keyup', {bubbles:true})); inp.dispatchEvent(new Event('input', {bubbles:true})); }
+        ");
         $I->wait(1);
+        $I->see($nombreArea);
+        $I->makeScreenshot('area_5_en_datatable');
+
+        // MODIFICAR (RF-08.3.2.1)
+        $I->executeJS("
+            var rows = document.querySelectorAll('#tablaAreas tbody tr');
+            for (var r of rows) {
+                if (r.innerText.toLowerCase().includes('$nombreArea'.toLowerCase())) {
+                    var btn = r.querySelector('.btn-editar');
+                    if (btn) { btn.click(); break; }
+                }
+            }
+        ");
+        $I->waitForElementVisible('#modalArea', 5);
+        $I->wait(1);
+        $I->fillField('#nombre', $nombreAreaEdit);
+        $I->makeScreenshot('area_6_modal_modificar');
+        $I->click('#btnGuardarArea');
+        $I->wait(2);
+        $I->makeScreenshot('area_7_alerta_modificada');
+        $I->executeJS("var btn = document.querySelector('.swal2-confirm'); if(btn) btn.click();");
+        $I->wait(1);
+
+        // ELIMINAR (RF-08.3.2.2) - Limpieza
+        $I->executeJS("
+            var inp = document.querySelector('#tablaAreas_filter input, input[type=\"search\"]');
+            if(inp) { inp.value = '$nombreAreaEdit'; inp.dispatchEvent(new Event('keyup', {bubbles:true})); inp.dispatchEvent(new Event('input', {bubbles:true})); }
+        ");
+        $I->wait(1);
+        $I->executeJS("
+            var rows = document.querySelectorAll('#tablaAreas tbody tr');
+            for (var r of rows) {
+                if (r.innerText.toLowerCase().includes('$nombreAreaEdit'.toLowerCase())) {
+                    var btn = r.querySelector('.btn-eliminar');
+                    if (btn) { btn.click(); break; }
+                }
+            }
+        ");
+        $I->waitForElementVisible('#modalEliminarArea', 5);
+        $I->makeScreenshot('area_8_modal_eliminar');
+        $I->click('#btnConfirmarEliminar');
+        $I->wait(2);
+        $I->makeScreenshot('area_9_alerta_eliminada');
+        $I->executeJS("var btn = document.querySelector('.swal2-confirm'); if(btn) btn.click();");
     }
 
     public function capturarModuloMesas(AcceptanceTester $I): void
@@ -54,12 +121,5 @@ class MesaAreaCest
         $I->waitForElementVisible('body', 5);
         $I->wait(2);
         $I->makeScreenshot('33_mesas_panel_distribucion');
-
-        // Modal de Registro Mesa
-        $I->executeJS("var b = document.getElementById('btn-nuevo') || document.querySelector('button[data-bs-target=\"#modalMesa\"]') || document.querySelector('.btn-nuevo'); if(b) b.click();");
-        $I->wait(1);
-        $I->makeScreenshot('34_mesas_modal_registro');
-        $I->executeJS("var m = document.querySelector('.modal.show'); if(m) { var inst = bootstrap.Modal.getInstance(m); if(inst) inst.hide(); }");
-        $I->wait(1);
     }
 }

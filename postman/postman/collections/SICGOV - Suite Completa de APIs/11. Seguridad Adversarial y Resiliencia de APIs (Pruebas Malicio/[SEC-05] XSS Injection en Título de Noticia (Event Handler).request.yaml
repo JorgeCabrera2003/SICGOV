@@ -1,0 +1,24 @@
+$kind: http-request
+description: Verifica que etiquetas con manejadores de eventos JavaScript sean depuradas.
+url: "{{base_url}}?page=Noticia"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Noticia
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    titulo: <img src=x onerror=alert('PWNED')>
+    contenido: Prueba de seguridad XSS
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('SEC-05 - Event Handler XSS controlado', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 400]);
+          var txt = pm.response.text();
+          pm.expect(txt).to.not.include('onerror=alert');
+      });
+    language: text/javascript
+order: 5000

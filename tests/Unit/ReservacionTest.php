@@ -659,4 +659,112 @@ class ReservacionTest extends TestCase
         $this->assertCount(2, $clientes);
         $this->assertEquals('Ana', $clientes[0]['nombre']);
     }
+
+    // =========================================================================
+    // 5. MANEJO DE PETICIONES INVÁLIDAS Y RESILIENCIA ANTE ERRORES SQL
+    // =========================================================================
+
+    /**
+     * Prueba que una petición no soportada en Transaccion retorne error 400.
+     */
+    public function test_transaccion_con_peticion_invalida_retorna_400(): void
+    {
+        $reservacion = new Reservacion();
+        $resultado = $reservacion->Transaccion(['peticion' => 'operacion_inexistente']);
+
+        $this->assertEquals(-1, $resultado['estado']);
+        $this->assertEquals(400, $resultado['response']['resultado']);
+        $this->assertEquals('Petición no válida', $resultado['response']['mensaje']);
+    }
+
+    /**
+     * Prueba que al validar una reservación con cliente inexistente retorne 404.
+     */
+    public function test_validar_reservacion_con_cliente_inexistente_retorna_404(): void
+    {
+        $mockPdo = $this->createMock(PDO::class);
+        $mockStmtCli = $this->createMock(PDOStatement::class);
+
+        $mockPdo->expects($this->once())->method('prepare')->willReturn($mockStmtCli);
+        $mockStmtCli->expects($this->once())->method('execute')->willReturn(true);
+        $mockStmtCli->expects($this->once())->method('fetchColumn')->willReturn(0); // Cliente no existe
+
+        $reservacionMock = $this->createReservacionMock($mockPdo);
+        $this->poblarReservacionValida($reservacionMock);
+
+        $resultado = $reservacionMock->ValidarReservacion();
+
+        $this->assertEquals(-1, $resultado['estado']);
+        $this->assertEquals(404, $resultado['response']['resultado']);
+        $this->assertStringContainsString('El cliente seleccionado no se encuentra registrado', $resultado['response']['mensaje']);
+    }
+
+    /**
+     * Prueba que al validar una reservación con mesa inexistente o inactiva retorne 404.
+     */
+    public function test_validar_reservacion_con_mesa_inexistente_retorna_404(): void
+    {
+        $mockPdo = $this->createMock(PDO::class);
+        $mockStmtCli = $this->createMock(PDOStatement::class);
+        $mockStmMesa = $this->createMock(PDOStatement::class);
+
+        $mockPdo->expects($this->exactly(2))
+            ->method('prepare')
+            ->willReturnOnConsecutiveCalls($mockStmtCli, $mockStmMesa);
+
+        $mockStmtCli->expects($this->once())->method('execute')->willReturn(true);
+        $mockStmtCli->expects($this->once())->method('fetchColumn')->willReturn(1); // Cliente existe
+
+        $mockStmMesa->expects($this->once())->method('execute')->willReturn(true);
+        $mockStmMesa->expects($this->once())->method('fetch')->willReturn(false); // Mesa no existe
+
+        $reservacionMock = $this->createReservacionMock($mockPdo);
+        $this->poblarReservacionValida($reservacionMock);
+
+        $resultado = $reservacionMock->ValidarReservacion();
+
+        $this->assertEquals(-1, $resultado['estado']);
+        $this->assertEquals(404, $resultado['response']['resultado']);
+        $this->assertStringContainsString('La mesa seleccionada no existe en el sistema', $resultado['response']['mensaje']);
+    }
+
+    /**
+     * Prueba que ante un error SQL al modificar se aplique rollback y retorne código 500.
+     */
+    public function test_modificar_reservacion_con_error_bd_hace_rollback_y_retorna_500(): void
+    {
+        $mockPdo = $this->createMock(PDO::class);
+        $mockPdo->expects($this->once())->method('beginTransaction');
+        $mockPdo->expects($this->once())->method('prepare')->willThrowException(new PDOException("Deadlock en reservación"));
+        $mockPdo->method('inTransaction')->willReturn(true);
+        $mockPdo->expects($this->once())->method('rollBack');
+
+        $reservacionMock = $this->createReservacionMock($mockPdo);
+        $this->poblarReservacionValida($reservacionMock);
+
+        $resultado = $reservacionMock->Transaccion(['peticion' => 'modificar']);
+
+        $this->assertEquals(-1, $resultado['estado']);
+        $this->assertEquals(500, $resultado['response']['resultado']);
+    }
+
+    /**
+     * Prueba que ante un error SQL al eliminar se aplique rollback y retorne código 500.
+     */
+    public function test_eliminar_reservacion_con_error_bd_hace_rollback_y_retorna_500(): void
+    {
+        $mockPdo = $this->createMock(PDO::class);
+        $mockPdo->expects($this->once())->method('beginTransaction');
+        $mockPdo->expects($this->once())->method('prepare')->willThrowException(new PDOException("Fallo al eliminar"));
+        $mockPdo->method('inTransaction')->willReturn(true);
+        $mockPdo->expects($this->once())->method('rollBack');
+
+        $reservacionMock = $this->createReservacionMock($mockPdo);
+        $reservacionMock->setId('RESV20261025140000001');
+
+        $resultado = $reservacionMock->Transaccion(['peticion' => 'eliminar']);
+
+        $this->assertEquals(-1, $resultado['estado']);
+        $this->assertEquals(500, $resultado['response']['resultado']);
+    }
 }

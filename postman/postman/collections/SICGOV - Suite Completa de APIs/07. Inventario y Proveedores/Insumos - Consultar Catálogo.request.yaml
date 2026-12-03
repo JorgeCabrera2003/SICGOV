@@ -1,0 +1,30 @@
+$kind: http-request
+url: "{{base_url}}?page=Insumo"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Insumo
+body:
+  type: urlencoded
+  content:
+    peticion: consultar
+    modulo: Insumo
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code es 200 OK', function () {
+          pm.expect(pm.response.code).to.equal(200);
+      });
+      pm.test('Retorna catálogo de insumos registrados', function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData.resultado).to.equal(200);
+          pm.expect(Array.isArray(jsonData.datos)).to.be.true;
+          if (jsonData.datos.length > 0) {
+              pm.environment.set('target_id_insumo', jsonData.datos[0].id_insumo);
+              pm.collectionVariables.set('target_id_insumo', jsonData.datos[0].id_insumo);
+              console.log('ID de insumo capturado:', jsonData.datos[0].id_insumo);
+          }
+      });
+    language: text/javascript
+order: 1000

@@ -526,4 +526,101 @@ class NoticiaTest extends TestCase
         $this->assertEquals(200, $resultado['response']['resultado']);
         $this->assertEquals('Imagen principal actualizada', $resultado['response']['mensaje']);
     }
+
+    /**
+     * Prueba que intentar desvincular una imagen inexistente retorne código 404.
+     */
+    public function test_desvincular_imagen_noticia_inexistente_retorna_404(): void
+    {
+        $mockPdo = $this->createMock(PDO::class);
+        $mockStmt = $this->createMock(PDOStatement::class);
+
+        $mockPdo->expects($this->once())->method('beginTransaction');
+        $mockPdo->expects($this->once())->method('prepare')->willReturn($mockStmt);
+        $mockStmt->expects($this->once())->method('execute')->willReturn(true);
+        $mockStmt->expects($this->once())->method('fetch')->willReturn(false);
+        $mockPdo->method('inTransaction')->willReturn(true);
+        $mockPdo->expects($this->once())->method('rollBack');
+
+        $noticiaMock = $this->createNoticiaMock($mockPdo);
+        $resultado = $noticiaMock->Transaccion(['peticion' => 'eliminar_imagen', 'id_imagen' => 'IMG-INEXISTENTE']);
+
+        $this->assertEquals(404, $resultado['response']['resultado']);
+        $this->assertEquals('Imagen no encontrada', $resultado['response']['mensaje']);
+    }
+
+    /**
+     * Prueba que intentar marcar como principal una imagen inexistente retorne código 404.
+     */
+    public function test_marcar_imagen_como_principal_inexistente_retorna_404(): void
+    {
+        $mockPdo = $this->createMock(PDO::class);
+        $mockStmt = $this->createMock(PDOStatement::class);
+
+        $mockPdo->expects($this->once())->method('beginTransaction');
+        $mockPdo->expects($this->once())->method('prepare')->willReturn($mockStmt);
+        $mockStmt->expects($this->once())->method('execute')->willReturn(true);
+        $mockStmt->expects($this->once())->method('fetch')->willReturn(false);
+        $mockPdo->method('inTransaction')->willReturn(true);
+        $mockPdo->expects($this->once())->method('rollBack');
+
+        $noticiaMock = $this->createNoticiaMock($mockPdo);
+        $resultado = $noticiaMock->Transaccion(['peticion' => 'marcar_principal', 'id_imagen' => 'IMG-INEXISTENTE']);
+
+        $this->assertEquals(404, $resultado['response']['resultado']);
+        $this->assertEquals('Imagen no encontrada', $resultado['response']['mensaje']);
+    }
+
+    /**
+     * Prueba que ante un error inesperado al modificar se ejecute rollback y retorne 500.
+     */
+    public function test_modificar_noticia_con_error_bd_hace_rollback_y_retorna_500(): void
+    {
+        $mockPdo = $this->createMock(PDO::class);
+        $mockPdo->expects($this->once())->method('beginTransaction');
+        $mockPdo->expects($this->once())->method('prepare')->willThrowException(new PDOException("Error de bloqueo"));
+        $mockPdo->method('inTransaction')->willReturn(true);
+        $mockPdo->expects($this->once())->method('rollBack');
+
+        $noticiaMock = $this->createNoticiaMock($mockPdo);
+        $this->poblarNoticiaValida($noticiaMock);
+
+        $resultado = $noticiaMock->Transaccion(['peticion' => 'modificar']);
+
+        $this->assertEquals(-1, $resultado['estado']);
+        $this->assertEquals(500, $resultado['response']['resultado']);
+    }
+
+    /**
+     * Prueba que una petición no reconocida en Transaccion retorne código 400.
+     */
+    public function test_transaccion_con_peticion_invalida_retorna_400(): void
+    {
+        $noticia = new Noticia();
+        $resultado = $noticia->Transaccion(['peticion' => 'operacion_inexistente']);
+
+        $this->assertEquals(400, $resultado['response']['resultado']);
+        $this->assertEquals(400, $resultado['HTTP_STATUS']['codigo']);
+    }
+
+    /**
+     * Prueba el método ObtenerAutoresPublicos retornando lista de autores únicos.
+     */
+    public function test_obtener_autores_publicos_exitoso(): void
+    {
+        $mockPdo = $this->createMock(PDO::class);
+        $mockStmt = $this->createMock(PDOStatement::class);
+
+        $mockPdo->expects($this->once())->method('prepare')->willReturn($mockStmt);
+        $mockStmt->expects($this->once())->method('execute')->willReturn(true);
+        $mockStmt->expects($this->once())->method('fetchAll')->willReturn(['admin', 'jorge_cabrera']);
+
+        $noticiaMock = $this->createNoticiaMock($mockPdo);
+        $autores = $noticiaMock->ObtenerAutoresPublicos();
+
+        $this->assertIsArray($autores);
+        $this->assertCount(2, $autores);
+        $this->assertContains('admin', $autores);
+        $this->assertContains('jorge_cabrera', $autores);
+    }
 }

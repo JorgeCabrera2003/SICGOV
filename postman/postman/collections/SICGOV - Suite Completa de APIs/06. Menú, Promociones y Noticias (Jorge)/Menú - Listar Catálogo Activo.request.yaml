@@ -1,0 +1,19 @@
+$kind: http-request
+description: Endpoint automatizado Menú - Listar Catálogo Activo
+url: '{{base_url}}?page=Menu'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Menu
+body:
+  type: urlencoded
+  content:
+    peticion: listar
+scripts:
+- type: afterResponse
+  code: "pm.test('Status code es 200 OK', function () {\n    pm.expect(pm.response.code).to.equal(200);\n});\npm.test('Retorna\
+    \ catálogo de productos activos del menú', function () {\n    var jsonData = pm.response.json();\n    pm.expect(Array.isArray(jsonData.data)).to.be.true;\n\
+    \    if (jsonData.data.length > 0) {\n        pm.environment.set('target_id_producto', jsonData.data[0].id_producto);\n\
+    \        pm.collectionVariables.set('target_id_producto', jsonData.data[0].id_producto);\n        console.log('ID de producto\
+    \ menú capturado:', jsonData.data[0].id_producto);\n    }\n});"

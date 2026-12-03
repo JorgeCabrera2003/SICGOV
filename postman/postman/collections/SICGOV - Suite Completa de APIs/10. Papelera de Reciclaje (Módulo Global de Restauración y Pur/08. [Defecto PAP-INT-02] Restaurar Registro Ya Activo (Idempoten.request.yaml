@@ -1,0 +1,24 @@
+$kind: http-request
+name: 08. [Defecto PAP-INT-02] Restaurar Registro Ya Activo (Idempotencia)
+url: "{{base_url}}?page=Papelera"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Papelera
+body:
+  type: urlencoded
+  content:
+    peticion: restaurar
+    modulo: PRODUCTOS
+    id: PROD_ACTIVO_99
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Defecto PAP-INT-02: Emite 200 OK falso a pesar de que el registro ya estaba activo', function () {
+          pm.expect(pm.response.code).to.equal(200);
+          var res = pm.response.json();
+          pm.expect(res.resultado).to.equal(200);
+      });
+    language: text/javascript
+order: 8000

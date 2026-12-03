@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{base_url}}?page=Rol"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Rol
+body:
+  type: urlencoded
+  content:
+    peticion: filtrar_permiso
+    id_rol: "{{target_id_rol}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code es 200 OK', function () {
+          pm.expect(pm.response.code).to.equal(200);
+      });
+      pm.test('Filtro de permisos por rol retornado', function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData).to.have.any.keys('resultado', 'datos', 'permisos');
+      });
+    language: text/javascript
+order: 7000

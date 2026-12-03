@@ -1,0 +1,19 @@
+$kind: http-request
+description: Endpoint automatizado Noticias - Consultar Lista Admin
+url: '{{base_url}}?page=Noticia'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Noticia
+body:
+  type: urlencoded
+  content:
+    peticion: consultar
+scripts:
+- type: afterResponse
+  code: "pm.test(\"Status code es 200 OK\", function () {\n    pm.response.to.have.status(200);\n});\npm.test(\"Retorna catálogo\
+    \ administrativo de noticias\", function () {\n    var jsonData = pm.response.json();\n    pm.expect(jsonData).to.be.an('object');\n\
+    \    var noticias = jsonData.datos || (jsonData.response && jsonData.response.datos) || [];\n    pm.expect(noticias).to.be.an('array');\n\
+    \    if (noticias.length > 0) {\n        var id = noticias[0].id_noticia || noticias[0].id;\n        pm.collectionVariables.set('test_id_noticia',\
+    \ id);\n        console.log('ID de noticia capturado para tests:', id);\n    }\n});"

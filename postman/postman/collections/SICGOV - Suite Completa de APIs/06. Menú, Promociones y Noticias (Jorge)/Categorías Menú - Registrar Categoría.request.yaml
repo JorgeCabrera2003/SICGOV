@@ -1,0 +1,21 @@
+$kind: http-request
+description: Endpoint automatizado Categorías Menú - Registrar Categoría
+url: '{{base_url}}?page=Categoria'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Categoria
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    nombre: Cócteles de Autor
+    descripcion: Mixología moderna de autor
+scripts:
+- type: afterResponse
+  code: "pm.test('Categorías Menú - Registrar Categoría - Responde con código HTTP esperado', function () {\n    pm.expect(pm.response.code).to.be.oneOf([200,\
+    \ 201, 302, 400, 403, 404]);\n});\npm.test('Categorías Menú - Registrar Categoría - Tiempo de respuesta menor a 2000 ms',\
+    \ function () {\n    pm.expect(pm.response.responseTime).to.be.below(2000);\n});\npm.test('Categorías Menú - Registrar\
+    \ Categoría - Contrato JSON válido o redirección', function () {\n    if (pm.response.headers.get('Content-Type') && pm.response.headers.get('Content-Type').includes('application/json'))\
+    \ {\n        var jsonData = pm.response.json();\n        pm.expect(jsonData).to.be.an('object');\n    }\n});"

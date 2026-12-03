@@ -1,0 +1,31 @@
+$kind: http-request
+description: Obtiene la lista completa de pedidos con comprobantes de pago asociados.
+url: "{{base_url}}?page=Pedido"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Pedido
+body:
+  type: urlencoded
+  content:
+    peticion: listar
+    action: listar
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code es 200 OK', function () {
+          pm.expect(pm.response.code).to.equal(200);
+      });
+      pm.test('Retorna historial estructurado de pedidos', function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData.success).to.be.true;
+          pm.expect(Array.isArray(jsonData.data)).to.be.true;
+          if (jsonData.data.length > 0) {
+              pm.environment.set('target_id_pedido', jsonData.data[0].id_pedido);
+              pm.collectionVariables.set('target_id_pedido', jsonData.data[0].id_pedido);
+              console.log('ID de pedido capturado:', jsonData.data[0].id_pedido);
+          }
+      });
+    language: text/javascript
+order: 1000

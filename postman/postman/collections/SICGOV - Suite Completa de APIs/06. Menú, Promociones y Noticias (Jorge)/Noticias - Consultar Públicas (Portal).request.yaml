@@ -1,0 +1,16 @@
+$kind: http-request
+description: Endpoint automatizado Noticias - Consultar Públicas (Portal)
+url: '{{base_url}}?page=Noticia'
+method: GET
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Noticia
+body:
+  type: urlencoded
+  content: {}
+scripts:
+- type: afterResponse
+  code: "pm.test(\"Status code es 200 OK\", function () {\n    pm.response.to.have.status(200);\n});\npm.test(\"Portal público\
+    \ de noticias responde con interfaz válida\", function () {\n    pm.expect(pm.response.text()).to.include('Noticias');\n\
+    });"

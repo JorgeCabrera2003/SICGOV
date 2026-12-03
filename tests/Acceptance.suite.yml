@@ -9,3 +9,17 @@ modules:
             path: ''
             window_size: maximize
         - Tests\Support\Helper\Acceptance
+env:
+    ci:
+        modules:
+            config:
+                WebDriver:
+                    window_size: 1366x900
+                    capabilities:
+                        'goog:chromeOptions':
+                            args:
+                                - '--headless=new'
+                                - '--no-sandbox'
+                                - '--disable-dev-shm-usage'
+                                - '--disable-gpu'
+                                - '--window-size=1366,900'

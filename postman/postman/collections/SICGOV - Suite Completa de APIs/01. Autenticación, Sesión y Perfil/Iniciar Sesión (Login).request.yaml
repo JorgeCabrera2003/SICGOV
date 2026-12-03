@@ -1,0 +1,34 @@
+$kind: http-request
+description: Inicia sesión y genera la cookie de sesión del usuario.
+url: "{{base_url}}?page=Login"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Login
+body:
+  type: urlencoded
+  content:
+    peticion: sesion
+    particle: V
+    CI: "00000000"
+    password: "1234"
+    g-recaptcha-response: bypass-test
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code es 200 OK o Redirección 302', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 302]);
+      });
+      var sessionCookie = pm.cookies.get('PHPSESSID');
+      if (sessionCookie) {
+          pm.environment.set('cookie_session', sessionCookie);
+          pm.collectionVariables.set('cookie_session', sessionCookie);
+          console.log('Sesión PHPSESSID guardada exitosamente: ' + sessionCookie);
+      }
+      pm.test('Autenticación procesada correctamente', function () {
+          var bodyText = pm.response.text();
+          pm.expect(bodyText).to.not.include('Credenciales incorrectas');
+      });
+    language: text/javascript
+order: 1000

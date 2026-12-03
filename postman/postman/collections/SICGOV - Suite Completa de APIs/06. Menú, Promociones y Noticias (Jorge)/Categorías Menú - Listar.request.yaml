@@ -1,0 +1,17 @@
+$kind: http-request
+description: Endpoint automatizado Categorías Menú - Listar
+url: '{{base_url}}?page=Categoria'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Categoria
+body:
+  type: urlencoded
+  content:
+    peticion: listar
+scripts:
+- type: afterResponse
+  code: "pm.test('Status code es 200 OK', function () {\n    pm.expect(pm.response.code).to.equal(200);\n});\npm.test('Retorna\
+    \ categorías del menú', function () {\n    var jsonData = pm.response.json();\n    pm.expect(Array.isArray(jsonData) ||\
+    \ typeof jsonData === 'object').to.be.true;\n});"

@@ -1,0 +1,35 @@
+$kind: http-request
+description: Retorna todos los eventos y reservaciones del calendario para el rango indicado.
+url: "{{base_url}}?page=Reservacion"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Reservacion
+body:
+  type: urlencoded
+  content:
+    peticion: listar
+    start: "2026-11-01"
+    end: "2026-11-30"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code es 200 OK", function () {
+          pm.response.to.have.status(200);
+      });
+      pm.test("Estructura JSON de eventos de agenda válida", function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData).to.be.an('object');
+          var eventos = jsonData.datos || (jsonData.response && jsonData.response.datos) || [];
+          pm.expect(eventos).to.be.an('array');
+          if (eventos.length > 0) {
+              var primerEvento = eventos[0];
+              pm.expect(primerEvento).to.have.property('id');
+              pm.expect(primerEvento).to.have.property('start');
+              pm.collectionVariables.set('test_id_reservacion', primerEvento.id);
+              console.log('ID de reservación capturado para pruebas:', primerEvento.id);
+          }
+      });
+    language: text/javascript
+order: 1000

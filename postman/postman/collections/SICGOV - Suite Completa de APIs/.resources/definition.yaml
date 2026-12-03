@@ -1,0 +1,51 @@
+$kind: collection
+description: |-
+  Colección integral de pruebas y verificación de todas las APIs del sistema SICGOV (Good Vibes).
+  Contiene las 37 áreas/controladores y más de 160 endpoints funcionales con tests automáticos, soporte para sesión administrativa y peticiones públicas.
+variables:
+  base_url: http://localhost/SICGOV/public/
+  target_id_producto: PROD202606111134584244
+  target_id_insumo: INGR000120260611
+  target_id_rol: ADMIN00120251001
+  test_user_cedula: V-12345677
+  test_cedula_empleado: V-12345678
+  target_id_pedido: PED20260917130617145
+scripts:
+  - type: http:beforeRequest
+    code: |-
+      var session = pm.environment.get('cookie_session') || pm.collectionVariables.get('cookie_session');
+      if (session) {
+          pm.request.headers.upsert({ key: 'Cookie', value: 'PHPSESSID=' + session });
+      } else if (pm.info && pm.info.requestName && !pm.info.requestName.includes('Login')) {
+          var baseUrl = pm.environment.get('base_url') || pm.collectionVariables.get('base_url') || 'http://localhost/SICGOV/public/';
+          pm.sendRequest({
+              url: baseUrl.replace(/\/?$/, '/') + '?page=Login',
+              method: 'POST',
+              header: {
+                  'Content-Type': 'application/x-www-form-urlencoded',
+                  'X-Requested-With': 'XMLHttpRequest'
+              },
+              body: {
+                  mode: 'urlencoded',
+                  urlencoded: [
+                      { key: 'peticion', value: 'sesion' },
+                      { key: 'particle', value: 'V' },
+                      { key: 'CI', value: '00000000' },
+                      { key: 'password', value: '1234' },
+                      { key: 'g-recaptcha-response', value: 'bypass-test' }
+                  ]
+              }
+          }, function (err, res) {
+              if (!err && res) {
+                  var setCookie = res.headers.get('set-cookie') || '';
+                  var match = setCookie.match(/PHPSESSID=([^;]+)/);
+                  var cookie = match ? match[1] : (res.cookies ? res.cookies.get('PHPSESSID') : null);
+                  if (cookie) {
+                      pm.environment.set('cookie_session', cookie);
+                      pm.collectionVariables.set('cookie_session', cookie);
+                      pm.request.headers.upsert({ key: 'Cookie', value: 'PHPSESSID=' + cookie });
+                  }
+              }
+          });
+      }
+    language: text/javascript

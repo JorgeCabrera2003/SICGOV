@@ -29,5 +29,15 @@
     },
     "config": {
         "optimize-autoloader": true
+    },
+    "scripts": {
+        "lint": "php scripts/ci/lint.php",
+        "test": "phpunit --testdox",
+        "test:smoke": "phpunit --testsuite Smoke --testdox",
+        "test:unit": "phpunit --testsuite Unit --testdox",
+        "test:integration": "phpunit --testsuite Integration --testdox",
+        "test:acceptance": "codecept run Acceptance --steps",
+        "db:test-setup": "php database/setup_test_db.php",
+        "ci:verify-reports": "php scripts/ci/verify-reports.php"
     }
 }

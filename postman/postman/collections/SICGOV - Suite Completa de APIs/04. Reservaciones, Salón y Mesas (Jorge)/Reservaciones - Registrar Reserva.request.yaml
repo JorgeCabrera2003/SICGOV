@@ -1,0 +1,73 @@
+$kind: http-request
+description: Crea una nueva reservación respetando validaciones de disponibilidad.
+url: "{{base_url}}?page=Reservacion"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Reservacion
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    cedula_cliente: V-12345678
+    fecha: "{{fecha_nueva_reserva}}"
+    hora: "18:00"
+    hora_fin: "20:00"
+    cantidad_personas: "2"
+    estado: PENDIENTE
+scripts:
+  - type: beforeRequest
+    code: |-
+      var dia = new Date();
+      dia.setDate(dia.getDate() + 3);
+      var yyyy = dia.getFullYear();
+      var mm = String(dia.getMonth() + 1).padStart(2, '0');
+      var dd = String(dia.getDate()).padStart(2, '0');
+      pm.variables.set('fecha_nueva_reserva', yyyy + '-' + mm + '-' + dd);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Status code es 200 OK", function () {
+          pm.response.to.have.status(200);
+      });
+      pm.test("Reservación registrada correctamente", function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData).to.be.an('object');
+          var id = jsonData.id_reservacion || (jsonData.response && jsonData.response.id_reservacion) || (jsonData.datos && jsonData.datos.id_reservacion);
+          if (id) {
+              pm.collectionVariables.set('test_id_reservacion', id);
+              console.log('Nueva reservación creada con ID:', id);
+          }
+      });
+
+      // ============================================================
+      // RUTINA ATÓMICA DE LIMPIEZA DE BD EN POSTMAN (TEARDOWN)
+      // ============================================================
+      var jsonResp = {};
+      try { jsonResp = pm.response.json(); } catch(e) {}
+      var targetId = jsonResp.id || jsonResp.id_registro || 'res_id';
+      if (targetId) {
+          pm.sendRequest({
+              url: pm.environment.get('base_url') + '/?page=Reservacion',
+              method: 'POST',
+              header: {
+                  'X-Requested-With': 'XMLHttpRequest',
+                  'Content-Type': 'application/x-www-form-urlencoded',
+                  'Cookie': 'PHPSESSID=' + pm.environment.get('cookie_session')
+              },
+              body: {
+                  mode: 'urlencoded',
+                  urlencoded: [
+                      { key: 'peticion', value: 'cancelar' },
+                      { key: 'id', value: targetId }
+                  ]
+              }
+          }, function (err, res) {
+              if (!err) {
+                  console.log('[TEARDOWN ATÓMICO POSTMAN] Registro eliminado en Reservacion: ' + targetId);
+              }
+          });
+      }
+    language: text/javascript
+order: 3000

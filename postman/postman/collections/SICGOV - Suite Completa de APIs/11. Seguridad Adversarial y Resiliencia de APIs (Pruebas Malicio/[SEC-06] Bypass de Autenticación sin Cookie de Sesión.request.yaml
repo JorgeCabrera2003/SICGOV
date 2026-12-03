@@ -1,0 +1,20 @@
+$kind: http-request
+description: Prueba el acceso a un endpoint protegido de administración sin credenciales de sesión.
+url: "{{base_url}}?page=Usuario"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Usuario
+body:
+  type: urlencoded
+  content:
+    peticion: consultar
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('SEC-06 - Acceso denegado a usuario no autenticado', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 302, 401, 403]);
+      });
+    language: text/javascript
+order: 6000

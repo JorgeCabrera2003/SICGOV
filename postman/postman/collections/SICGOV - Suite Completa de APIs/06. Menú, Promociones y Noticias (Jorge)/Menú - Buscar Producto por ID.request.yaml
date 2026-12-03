@@ -1,0 +1,19 @@
+$kind: http-request
+description: Endpoint automatizado Menú - Buscar Producto por ID
+url: '{{base_url}}?page=Menu&id={{target_id_producto}}'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Menu
+  id: '{{target_id_producto}}'
+body:
+  type: urlencoded
+  content:
+    peticion: buscar
+    id_producto: '{{target_id_producto}}'
+scripts:
+- type: afterResponse
+  code: "pm.test('Status code es 200 OK', function () {\n    pm.expect(pm.response.code).to.equal(200);\n});\npm.test('Retorna\
+    \ datos detallados del producto', function () {\n    var jsonData = pm.response.json();\n    pm.expect(jsonData.success).to.be.true;\n\
+    \    pm.expect(jsonData.data).to.be.an('object');\n});"

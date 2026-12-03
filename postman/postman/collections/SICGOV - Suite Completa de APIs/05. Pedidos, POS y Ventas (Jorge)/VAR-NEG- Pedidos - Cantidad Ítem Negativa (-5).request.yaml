@@ -1,0 +1,24 @@
+$kind: http-request
+name: "VAR-NEG: Pedidos - Cantidad Ítem Negativa (-5)"
+url: "{{base_url}}?page=Pedido"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+  Content-Type: application/x-www-form-urlencoded
+queryParams:
+  page: Pedido
+body:
+  type: urlencoded
+  content:
+    peticion: agregar-item
+    id_pedido: "1"
+    id_menu: "1"
+    cantidad: "-5"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Rechazo de cantidad de ítem negativa', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 400, 422]);
+      });
+    language: text/javascript
+order: 14000

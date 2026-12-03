@@ -1,0 +1,185 @@
+name: CI - API Contracts & Security (Postman / Newman)
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+  pull_request:
+    branches:
+      - main
+      - dev
+  workflow_dispatch:
+    inputs:
+      folder:
+        description: 'Optional Postman folder to filter (leave empty for full collection)'
+        required: false
+        default: ''
+      strict:
+        description: 'Fail workflow on Postman assertion/defect probes (true = strict gate, false = audit report)'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: ci-api-postman-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  postman-newman:
+    name: Run Postman API Suite via Newman
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mariadb-admin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo, pdo_mysql, gd, mbstring, zip, curl
+
+      - name: Install Apache2 & PHP Apache module for /SICGOV/public
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apache2 libapache2-mod-php php-mysql php-mbstring php-gd php-curl php-xml php-zip
+          sudo a2enmod rewrite
+          sudo chmod o+x /home /home/runner /home/runner/work "$(dirname "${{ github.workspace }}")" || true
+          sudo chmod -R a+rX "${{ github.workspace }}"
+          mkdir -p "${{ github.workspace }}/storage/backups" "${{ github.workspace }}/public/assets/img/uploads" "${{ github.workspace }}/public/assets/img/empleados"
+          sudo chmod -R a+rwX "${{ github.workspace }}/storage" "${{ github.workspace }}/public/assets/img"
+          sudo ln -sfn "${{ github.workspace }}" /var/www/html/SICGOV
+          cat << 'EOF' | sudo tee /etc/apache2/conf-available/sicgov.conf
+          ServerName localhost
+          <Directory /var/www/html/SICGOV/public>
+              Options Indexes FollowSymLinks
+              AllowOverride All
+              Require all granted
+          </Directory>
+          EOF
+          sudo a2enconf sicgov
+          sudo systemctl restart apache2
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.json', 'composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install Composer & Newman CLI
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          npm install -g newman newman-reporter-htmlextra
+
+      - name: Configure testing .env & populate test DBs
+        run: |
+          cat << 'EOF' > .env
+          DB_HOST=127.0.0.1
+          DB_PORT=3306
+          DB_USER=root
+          DB_PASS=root
+          DB_NAME_SYSTEM=goobv-sistema-test
+          DB_NAME_USER=goobv-usuarios-test
+          APP_NAME="SICGOV"
+          APP_ENV=testing
+          APP_DEBUG=true
+          MARIA_URL=http://127.0.0.1:8090
+          EOF
+          php database/setup_test_db.php
+          php scripts/ci/verify-reports.php
+          for i in $(seq 1 20); do
+            if curl -sf http://127.0.0.1/SICGOV/public/?page=Login > /dev/null; then
+              echo "Apache SICGOV ready on http://127.0.0.1/SICGOV/public/"
+              break
+            fi
+            sleep 1
+          done
+
+      - name: Execute Postman Collection with Newman
+        run: |
+          mkdir -p tests/_output/newman
+          FOLDER_ARG=()
+          if [ -n "${{ inputs.folder }}" ]; then
+            FOLDER_ARG=(--folder "${{ inputs.folder }}")
+          fi
+          SUPPRESS_FLAG=()
+          if [ "${{ inputs.strict }}" != "true" ]; then
+            SUPPRESS_FLAG=(--suppress-exit-code)
+          fi
+          newman run postman/SICGOV_API_Collection.postman_collection.json \
+            -e postman/SICGOV_Environment.postman_environment.json \
+            --env-var "base_url=http://127.0.0.1/SICGOV/public" \
+            "${FOLDER_ARG[@]}" \
+            "${SUPPRESS_FLAG[@]}" \
+            -r cli,json,htmlextra \
+            --reporter-json-export tests/_output/newman/newman-report.json \
+            --reporter-htmlextra-export tests/_output/newman/newman-report.html \
+            --timeout-request 15000
+
+      - name: Publish Newman Summary & Verify Server Health
+        if: always()
+        run: |
+          node - << 'EOF'
+          const fs = require('fs');
+          const path = 'tests/_output/newman/newman-report.json';
+          if (!fs.existsSync(path)) {
+            console.error('ERROR: newman-report.json not generated.');
+            process.exit(1);
+          }
+          const r = JSON.parse(fs.readFileSync(path, 'utf8'));
+          const s = r.run.stats;
+          const fails = r.run.failures || [];
+          const summary = [
+            '### Resumen Auditoria Postman / Newman (SICGOV)',
+            `- **Requests ejecutados:** ${s.requests.total} (errores de red/transporte: ${s.requests.failed})`,
+            `- **Aserciones totales:** ${s.assertions.total} (aprobadas: ${s.assertions.total - s.assertions.failed}, fallidas: ${s.assertions.failed})`,
+            `- **Hallazgos/fallos registrados:** ${fails.length}`,
+          ];
+          if (fails.length > 0) {
+            summary.push('', '| Endpoint / Prueba | Tipo | Detalle |', '|---|---|---|');
+            for (const f of fails.slice(0, 30)) {
+              const name = (f.source && f.source.name ? f.source.name : 'N/A').replace(/\|/g, '/');
+              const err = (f.error && f.error.name ? f.error.name : 'Error').replace(/\|/g, '/');
+              const msg = (f.error && f.error.message ? f.error.message : '').replace(/\r?\n/g, ' ').slice(0, 100).replace(/\|/g, '/');
+              summary.push(`| ${name} | ${err} | ${msg} |`);
+            }
+          }
+          if (process.env.GITHUB_STEP_SUMMARY) {
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n') + '\n');
+          }
+          if (s.requests.total === 0 || s.requests.failed > 0) {
+            console.error('ERROR: HTTP transport failures detected in Newman run.');
+            process.exit(1);
+          }
+          EOF
+
+      - name: Upload Newman API audit artifacts
+        if: always()
+        run: sudo cp /var/log/apache2/error.log tests/_output/newman/apache-error.log 2>/dev/null || true
+
+      - name: Publish Newman artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newman-api-reports
+          path: tests/_output/newman/

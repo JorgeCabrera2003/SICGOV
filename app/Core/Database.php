@@ -10,15 +10,31 @@ class Database
     private static $instances = [];
     private $pdo;
 
+    /**
+     * Lee variables desde $_ENV, $_SERVER o getenv() para compatibilidad CLI, XAMPP y Docker.
+     */
+    private static function env(string $key, string $default = '', bool $allowEmpty = false): string
+    {
+        $val = $_ENV[$key] ?? $_SERVER[$key] ?? getenv($key);
+        if ($val === false || $val === null) {
+            return $default;
+        }
+        $str = (string) $val;
+        if (!$allowEmpty && $str === '') {
+            return $default;
+        }
+        return $str;
+    }
+
     public static function getRawConnection()
     {
         $dotenv = \Dotenv\Dotenv::createImmutable(__DIR__ . '/../../');
         $dotenv->safeLoad();
 
-        $host = $_ENV['DB_HOST'] ?? 'localhost';
-        $port = $_ENV['DB_PORT'] ?? '3306';
-        $user = $_ENV['DB_USER'] ?? 'root';
-        $pass = $_ENV['DB_PASS'] ?? '';
+        $host = self::env('DB_HOST', 'localhost');
+        $port = self::env('DB_PORT', '3306');
+        $user = self::env('DB_USER', 'root');
+        $pass = self::env('DB_PASS', '', true);
 
         return new \PDO("mysql:host=$host;port=$port;charset=utf8mb4", $user, $pass, [
             \PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION
@@ -32,12 +48,14 @@ class Database
                 $dotenv = Dotenv::createImmutable(__DIR__ . '/../../');
                 $dotenv->safeLoad();
 
-                $dbName = ($type === 'security') ? $_ENV['DB_NAME_USER'] : $_ENV['DB_NAME_SYSTEM'];
+                $dbName = ($type === 'security')
+                    ? self::env('DB_NAME_USER', 'goobv-usuarios')
+                    : self::env('DB_NAME_SYSTEM', 'goobv-sistema');
 
-                $host = $_ENV['DB_HOST'] ?? 'localhost';
-                $port = $_ENV['DB_PORT'] ?? '3306';
-                $user = $_ENV['DB_USER'] ?? 'root';
-                $pass = $_ENV['DB_PASS'] ?? '';
+                $host = self::env('DB_HOST', 'localhost');
+                $port = self::env('DB_PORT', '3306');
+                $user = self::env('DB_USER', 'root');
+                $pass = self::env('DB_PASS', '', true);
 
                 $dsn = "mysql:host=$host;port=$port;dbname=$dbName;charset=utf8mb4";
 
@@ -65,12 +83,12 @@ class Database
 
     public static function getSystemDb()
     {
-        return $_ENV['DB_NAME_SYSTEM'] ?? 'goobv-sistema';
+        return self::env('DB_NAME_SYSTEM', 'goobv-sistema');
     }
 
     public static function getSecurityDb()
     {
-        return $_ENV['DB_NAME_USER'] ?? 'goobv-usuarios';
+        return self::env('DB_NAME_USER', 'goobv-usuarios');
     }
 
     /**

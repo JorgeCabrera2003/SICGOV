@@ -12,11 +12,13 @@ class BackupHelper
     public static function getAllowedDbs(): array
     {
         $dbs = self::ALLOWED_DBS;
-        if (!empty($_ENV['DB_NAME_SYSTEM'])) {
-            $dbs[] = $_ENV['DB_NAME_SYSTEM'];
+        $sysDb = $_ENV['DB_NAME_SYSTEM'] ?? $_SERVER['DB_NAME_SYSTEM'] ?? getenv('DB_NAME_SYSTEM');
+        $usrDb = $_ENV['DB_NAME_USER'] ?? $_SERVER['DB_NAME_USER'] ?? getenv('DB_NAME_USER');
+        if (!empty($sysDb)) {
+            $dbs[] = $sysDb;
         }
-        if (!empty($_ENV['DB_NAME_USER'])) {
-            $dbs[] = $_ENV['DB_NAME_USER'];
+        if (!empty($usrDb)) {
+            $dbs[] = $usrDb;
         }
         return array_values(array_unique(array_filter($dbs)));
     }
@@ -25,8 +27,8 @@ class BackupHelper
     {
         if ($database === 'todas') {
             $dbsToBackup = [
-                $_ENV['DB_NAME_SYSTEM'] ?? 'goobv-sistema',
-                $_ENV['DB_NAME_USER']   ?? 'goobv-usuarios',
+                ($_ENV['DB_NAME_SYSTEM'] ?? $_SERVER['DB_NAME_SYSTEM'] ?? getenv('DB_NAME_SYSTEM')) ?: 'goobv-sistema',
+                ($_ENV['DB_NAME_USER'] ?? $_SERVER['DB_NAME_USER'] ?? getenv('DB_NAME_USER')) ?: 'goobv-usuarios',
             ];
             $dbsToBackup = array_unique($dbsToBackup);
             $generados = [];
@@ -277,9 +279,9 @@ class BackupHelper
 
         if ($database === null) {
             if (str_contains($filename, 'sistema')) {
-                $database = $_ENV['DB_NAME_SYSTEM'] ?? 'goobv-sistema';
+                $database = ($_ENV['DB_NAME_SYSTEM'] ?? $_SERVER['DB_NAME_SYSTEM'] ?? getenv('DB_NAME_SYSTEM')) ?: 'goobv-sistema';
             } elseif (str_contains($filename, 'usuario')) {
-                $database = $_ENV['DB_NAME_USER'] ?? 'goobv-usuarios';
+                $database = ($_ENV['DB_NAME_USER'] ?? $_SERVER['DB_NAME_USER'] ?? getenv('DB_NAME_USER')) ?: 'goobv-usuarios';
             }
         }
 

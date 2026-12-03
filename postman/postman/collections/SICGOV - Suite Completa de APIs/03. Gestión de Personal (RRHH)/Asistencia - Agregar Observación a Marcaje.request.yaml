@@ -1,0 +1,23 @@
+$kind: http-request
+description: Endpoint automatizado Asistencia - Agregar Observación a Marcaje
+url: '{{base_url}}?page=Asistencia'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Asistencia
+body:
+  type: urlencoded
+  content:
+    peticion: agregar_observacion
+    id_asistencia: ASIS8784202611242028188784
+    observacion: Observación automatizada Postman API
+scripts:
+- type: afterResponse
+  code: "pm.test('Asistencia - Agregar Observación - Status HTTP esperado (200)', function () {\n    pm.expect(pm.response.code).to.be.oneOf([200]);\n\
+    });\npm.test('Asistencia - Agregar Observación - Respuesta JSON válida y < 5000 ms', function () {\n    pm.expect(pm.response.responseTime).to.be.below(5000);\n\
+    \    var ct = pm.response.headers.get('Content-Type') || '';\n    if (pm.response.code !== 204) {\n        var j = pm.response.json();\n\
+    \        pm.expect(j).to.be.an('object');\n    }\n});\nvar j = pm.response.json();\npm.expect(j.resultado).to.equal(200);\n\
+    var obs = (j.datos && j.datos.observaciones) ? j.datos.observaciones : [];\nfor (var i = obs.length - 1; i >= 0; i--)\
+    \ {\n    if (!obs[i].eliminada) { pm.environment.set('target_id_obs', obs[i].id); pm.collectionVariables.set('target_id_obs',\
+    \ obs[i].id); break; }\n}"

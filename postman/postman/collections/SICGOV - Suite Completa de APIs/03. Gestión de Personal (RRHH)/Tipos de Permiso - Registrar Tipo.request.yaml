@@ -1,0 +1,29 @@
+$kind: http-request
+description: Endpoint automatizado Tipos de Permiso - Registrar Tipo
+url: '{{base_url}}?page=TipoPermiso'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: TipoPermiso
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    nombre: '{{tipo_perm_nombre}}'
+scripts:
+- type: beforeRequest
+  code: 'var letters = ''ABCDEFGHIJKLMNOPQRSTUVWXYZ'';
+
+    var tag = ''''; for (var i=0;i<5;i++) tag += letters.charAt(Math.floor(Math.random()*26));
+
+    var nm = ''Tipo Permiso API '' + tag;
+
+    pm.collectionVariables.set(''tipo_perm_nombre'', nm);
+
+    pm.environment.set(''tipo_perm_nombre'', nm);'
+- type: afterResponse
+  code: "pm.test('Tipos de Permiso - Registrar Tipo - Status HTTP esperado (200, 201)', function () {\n    pm.expect(pm.response.code).to.be.oneOf([200,\
+    \ 201]);\n});\npm.test('Tipos de Permiso - Registrar Tipo - Respuesta JSON válida y < 5000 ms', function () {\n    pm.expect(pm.response.responseTime).to.be.below(5000);\n\
+    \    var ct = pm.response.headers.get('Content-Type') || '';\n    if (pm.response.code !== 204) {\n        var j = pm.response.json();\n\
+    \        pm.expect(j).to.be.an('object');\n    }\n});\npm.expect(pm.response.json().resultado).to.be.oneOf([200, 201]);"

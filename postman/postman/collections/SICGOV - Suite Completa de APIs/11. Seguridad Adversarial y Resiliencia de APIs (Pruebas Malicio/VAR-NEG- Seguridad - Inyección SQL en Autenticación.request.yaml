@@ -1,0 +1,26 @@
+$kind: http-request
+name: "VAR-NEG: Seguridad - Inyección SQL en Autenticación"
+url: "{{base_url}}?page=Login"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+  Content-Type: application/x-www-form-urlencoded
+queryParams:
+  page: Login
+body:
+  type: urlencoded
+  content:
+    peticion: sesion
+    particle: V
+    CI: "' OR '1'='1"
+    password: "' OR '1'='1"
+    g-recaptcha-response: x
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Resistencia a SQLi en login", function () {
+          pm.expect(pm.response.code).to.be.oneOf([400, 401, 500]);
+          pm.expect(pm.response.text()).to.not.include("SQLSTATE");
+      });
+    language: text/javascript
+order: 16000

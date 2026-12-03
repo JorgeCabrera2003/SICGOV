@@ -1,0 +1,27 @@
+$kind: http-request
+description: Evalúa si la autenticación es vulnerable a inyección SQL en la cédula o clave.
+url: "{{base_url}}?page=Login"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Login
+body:
+  type: urlencoded
+  content:
+    peticion: sesion
+    particle: V-
+    CI: "' OR '1'='1' --"
+    password: "' OR '1'='1'"
+    g-recaptcha-response: bypass-test
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('SEC-01 - SQLi bloqueado: no permite acceso no autenticado', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 302, 400, 401]);
+          var responseText = pm.response.text();
+          pm.expect(responseText).to.not.include('SQLSTATE');
+          pm.expect(responseText).to.not.include('syntax error');
+      });
+    language: text/javascript
+order: 1000

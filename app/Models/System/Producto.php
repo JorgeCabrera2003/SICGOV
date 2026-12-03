@@ -86,6 +86,36 @@ class Producto
         }
     }
 
+    /**
+     * Consulta todos los productos activos con su categoría para reportes y listados.
+     */
+    public function ConsultarTodos(): array
+    {
+        try {
+            $sql = "SELECT p.*, c.nombre_categoria, c.nombre_categoria AS categoria_nombre, p.precio AS precio_producto
+                    FROM producto p
+                    LEFT JOIN categoria_producto c ON p.id_categoria = c.id_categoria
+                    WHERE p.estatus = 1
+                    ORDER BY c.nombre_categoria ASC, p.nombre_producto ASC";
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute();
+            $datos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            return [
+                'estado' => 1,
+                'response' => ['resultado' => 200, 'datos' => $datos],
+                'HTTP_STATUS' => ['codigo' => 200, 'mensaje' => 'OK']
+            ];
+        } catch (\PDOException $e) {
+            error_log("Error en Producto::ConsultarTodos: " . $e->getMessage());
+            return [
+                'estado' => -1,
+                'response' => ['resultado' => 500, 'mensaje' => 'Error al consultar productos', 'datos' => []],
+                'HTTP_STATUS' => ['codigo' => 500, 'mensaje' => 'Error interno del servidor']
+            ];
+        }
+    }
+
     private function listarProductos()
     {
         $sql = "SELECT p.*, c.nombre_categoria as categoria_nombre 

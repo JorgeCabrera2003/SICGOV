@@ -1,0 +1,35 @@
+$kind: http-request
+description: Endpoint automatizado Noticias - Registrar Noticia
+url: '{{base_url}}?page=Noticia'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Noticia
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    titulo: '{{titulo_nueva_noticia}}'
+    subtitulo: Descubre nuestro nuevo ambiente
+    contenido: Te invitamos a conocer la nueva terraza con servicio de coctelería y música en vivo.
+    tipo: INFO
+scripts:
+- type: beforeRequest
+  code: 'var stamp = Date.now().toString().slice(-4);
+
+    pm.variables.set(''titulo_nueva_noticia'', ''Terraza VIP Exclusiva '' + stamp);'
+- type: afterResponse
+  code: "pm.test(\"Status code es 200 OK\", function () {\n    pm.response.to.have.status(200);\n});\npm.test(\"Noticia registrada\
+    \ en el sistema\", function () {\n    var jsonData = pm.response.json();\n    pm.expect(jsonData).to.be.an('object');\n\
+    \    var id = jsonData.id_noticia || (jsonData.response && jsonData.response.id_noticia);\n    if (id) {\n        pm.collectionVariables.set('test_id_noticia',\
+    \ id);\n        console.log('Nueva noticia registrada con ID:', id);\n    }\n});\n\n// ============================================================\n\
+    // RUTINA ATÓMICA DE LIMPIEZA DE BD EN POSTMAN (TEARDOWN)\n// ============================================================\n\
+    var jsonResp = {};\ntry { jsonResp = pm.response.json(); } catch(e) {}\nvar targetId = jsonResp.id || jsonResp.id_registro\
+    \ || 'noticia_id';\nif (targetId) {\n    pm.sendRequest({\n        url: pm.environment.get('base_url') + '/?page=Noticia',\n\
+    \        method: 'POST',\n        header: {\n            'X-Requested-With': 'XMLHttpRequest',\n            'Content-Type':\
+    \ 'application/x-www-form-urlencoded',\n            'Cookie': 'PHPSESSID=' + pm.environment.get('cookie_session')\n  \
+    \      },\n        body: {\n            mode: 'urlencoded',\n            urlencoded: [\n                { key: 'peticion',\
+    \ value: 'eliminar' },\n                { key: 'id', value: targetId }\n            ]\n        }\n    }, function (err,\
+    \ res) {\n        if (!err) {\n            console.log('[TEARDOWN ATÓMICO POSTMAN] Registro eliminado en Noticia: ' +\
+    \ targetId);\n        }\n    });\n}"

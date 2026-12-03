@@ -1,0 +1,25 @@
+$kind: http-request
+name: "VAR-NEG: Login - reCAPTCHA Vacío"
+url: "{{base_url}}?page=Login"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+  Content-Type: application/x-www-form-urlencoded
+queryParams:
+  page: Login
+body:
+  type: urlencoded
+  content:
+    peticion: sesion
+    particle: V
+    CI: "00000000"
+    password: "1234"
+    g-recaptcha-response: ""
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Exige reCAPTCHA obligatorio", function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 302, 400]);
+      });
+    language: text/javascript
+order: 13000

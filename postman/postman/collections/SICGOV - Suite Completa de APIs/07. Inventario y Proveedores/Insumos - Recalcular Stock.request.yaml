@@ -1,0 +1,33 @@
+$kind: http-request
+url: "{{base_url}}?page=Insumo"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Insumo
+body:
+  type: urlencoded
+  content:
+    peticion: recalcular_stock
+    modulo: Insumo
+    id_insumo: "{{target_id_insumo}}"
+    id_unidad: MEDIAGR23220260519200547232
+    stock_minimo: "5"
+    stock_maximo: "50"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code es 200 OK', function () {
+          pm.expect(pm.response.code).to.equal(200);
+      });
+      pm.test('Recálculo de stock procesado', function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData).to.have.any.keys('resultado', 'mensaje');
+      });
+    language: text/javascript
+  - type: beforeRequest
+    code: |-
+      var insId = pm.environment.get('target_id_insumo') || pm.collectionVariables.get('target_id_insumo') || 'INGR000120260611';
+      pm.collectionVariables.set('target_id_insumo', insId);
+    language: text/javascript
+order: 3000

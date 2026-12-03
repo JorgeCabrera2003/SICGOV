@@ -1,0 +1,19 @@
+$kind: http-request
+description: Destruye la sesión activa y redirige a la vista de login.
+url: "{{base_url}}?page=LogOut"
+method: GET
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: LogOut
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code es 200 OK o Redirección 302', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 302]);
+      });
+      pm.environment.unset('cookie_session');
+      pm.collectionVariables.unset('cookie_session');
+      console.log('Sesión cerrada y suite finalizada con éxito.');
+    language: text/javascript
+order: 6000

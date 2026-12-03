@@ -15,15 +15,21 @@ class TestDatabaseInstaller
     private string $dbSystem;
     private string $dbUsers;
 
+    private static function env(string $key, string $default = ''): string
+    {
+        $val = $_ENV[$key] ?? $_SERVER[$key] ?? getenv($key);
+        return ($val !== false && $val !== null && $val !== '') ? (string)$val : $default;
+    }
+
     public function __construct()
     {
         $dotenv = Dotenv::createImmutable(__DIR__ . '/../');
         $dotenv->safeLoad();
 
-        $host = $_ENV['DB_HOST'] ?? 'localhost';
-        $port = $_ENV['DB_PORT'] ?? '3306';
-        $user = $_ENV['DB_USER'] ?? 'root';
-        $pass = $_ENV['DB_PASS'] ?? '';
+        $host = self::env('DB_HOST', 'localhost');
+        $port = self::env('DB_PORT', '3306');
+        $user = self::env('DB_USER', 'root');
+        $pass = $_ENV['DB_PASS'] ?? $_SERVER['DB_PASS'] ?? (getenv('DB_PASS') !== false ? (string)getenv('DB_PASS') : '');
 
         $this->dbSystem = 'goobv-sistema-test';
         $this->dbUsers = 'goobv-usuarios-test';
@@ -37,18 +43,16 @@ class TestDatabaseInstaller
     {
         echo "=== Preparando Bases de Datos de Pruebas ===\n";
 
-        // 1. Resetear bases de datos de test
-        echo "[1/4] Creando bases de datos '{$this->dbSystem}' y '{$this->dbUsers}'...\n";
-        $this->rawDb->exec("DROP DATABASE IF EXISTS `{$this->dbUsers}`;");
-        $this->rawDb->exec("DROP DATABASE IF EXISTS `{$this->dbSystem}`;");
-        $this->rawDb->exec("CREATE DATABASE `{$this->dbUsers}` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;");
-        $this->rawDb->exec("CREATE DATABASE `{$this->dbSystem}` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;");
+        // 1. Asegurar y limpiar esquemas de test (evitando DROP DATABASE que falla en MariaDB 10.4 Windows)
+        echo "[1/4] Preparando bases de datos '{$this->dbSystem}' y '{$this->dbUsers}'...\n";
+        $this->rawDb->exec("CREATE DATABASE IF NOT EXISTS `{$this->dbUsers}` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;");
+        $this->rawDb->exec("CREATE DATABASE IF NOT EXISTS `{$this->dbSystem}` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;");
 
         // 2. Conectar a las bases de datos de prueba
-        $host = $_ENV['DB_HOST'] ?? 'localhost';
-        $port = $_ENV['DB_PORT'] ?? '3306';
-        $user = $_ENV['DB_USER'] ?? 'root';
-        $pass = $_ENV['DB_PASS'] ?? '';
+        $host = self::env('DB_HOST', 'localhost');
+        $port = self::env('DB_PORT', '3306');
+        $user = self::env('DB_USER', 'root');
+        $pass = $_ENV['DB_PASS'] ?? $_SERVER['DB_PASS'] ?? (getenv('DB_PASS') !== false ? (string)getenv('DB_PASS') : '');
 
         $options = [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -58,6 +62,9 @@ class TestDatabaseInstaller
 
         $this->dbBusiness = new PDO("mysql:host=$host;port=$port;dbname={$this->dbSystem};charset=utf8mb4", $user, $pass, $options);
         $this->dbSecurity = new PDO("mysql:host=$host;port=$port;dbname={$this->dbUsers};charset=utf8mb4", $user, $pass, $options);
+
+        $this->purgeSchemaObjects($this->dbSecurity, $this->dbUsers);
+        $this->purgeSchemaObjects($this->dbBusiness, $this->dbSystem);
 
         // 3. Ejecutar Migraciones SQL
         echo "[2/4] Ejecutando migraciones SQL...\n";
@@ -84,6 +91,34 @@ class TestDatabaseInstaller
         $permisosSeeder->run();
 
         echo "=== Bases de datos de prueba listas con exito ===\n";
+    }
+
+    private function purgeSchemaObjects(PDO $db, string $dbName): void
+    {
+        $db->exec('SET FOREIGN_KEY_CHECKS = 0');
+        $stmt = $db->query('SHOW FULL TABLES');
+        foreach ($stmt->fetchAll(PDO::FETCH_NUM) as $row) {
+            [$tableName, $tableType] = $row;
+            $safeName = '`' . str_replace('`', '``', $tableName) . '`';
+            if (strtoupper((string)$tableType) === 'VIEW') {
+                $db->exec("DROP VIEW IF EXISTS {$safeName}");
+            } else {
+                $db->exec("DROP TABLE IF EXISTS {$safeName}");
+            }
+        }
+        $procStmt = $db->prepare('SHOW PROCEDURE STATUS WHERE Db = ?');
+        $procStmt->execute([$dbName]);
+        foreach ($procStmt->fetchAll(PDO::FETCH_ASSOC) as $proc) {
+            $safeProc = '`' . str_replace('`', '``', $proc['Name']) . '`';
+            $db->exec("DROP PROCEDURE IF EXISTS {$safeProc}");
+        }
+        $funcStmt = $db->prepare('SHOW FUNCTION STATUS WHERE Db = ?');
+        $funcStmt->execute([$dbName]);
+        foreach ($funcStmt->fetchAll(PDO::FETCH_ASSOC) as $func) {
+            $safeFunc = '`' . str_replace('`', '``', $func['Name']) . '`';
+            $db->exec("DROP FUNCTION IF EXISTS {$safeFunc}");
+        }
+        $db->exec('SET FOREIGN_KEY_CHECKS = 1');
     }
 
     private function executeSQLFile(PDO $db, string $archivo, string $nombreModulo): void

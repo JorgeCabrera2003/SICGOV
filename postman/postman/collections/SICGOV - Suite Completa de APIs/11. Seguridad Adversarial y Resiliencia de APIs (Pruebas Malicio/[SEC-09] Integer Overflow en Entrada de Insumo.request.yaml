@@ -1,0 +1,24 @@
+$kind: http-request
+description: Evalúa la tolerancia a desbordamiento numérico en campos de inventario y stock.
+url: "{{base_url}}?page=Insumo"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Insumo
+body:
+  type: urlencoded
+  content:
+    peticion: suministrar
+    id_insumo: INSU001
+    cantidad: "9999999999999999999999999999"
+    costo_unitario: "10.00"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('SEC-09 - Integer Overflow controlado sin caída del motor', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 400, 422, 500]);
+          pm.expect(pm.response.responseTime).to.be.below(2000);
+      });
+    language: text/javascript
+order: 9000

@@ -1,0 +1,27 @@
+$kind: http-request
+description: Obliga el cambio de clave en el primer inicio de sesión.
+url: "{{base_url}}?page=Perfil&type=forzar-cambiar-clave"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Perfil
+  type: forzar-cambiar-clave
+body:
+  type: urlencoded
+  content:
+    peticion: forzar-cambiar-clave
+    clave_nueva: AdminRoot2026*
+    clave_confirmar: MismatchClave123*
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code es válido (200 o validación controlada 400)', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 400]);
+      });
+      pm.test('Validación de cambio forzado de clave ejecutada', function () {
+          var bodyText = pm.response.text();
+          pm.expect(bodyText.length).to.be.above(0);
+      });
+    language: text/javascript
+order: 7000

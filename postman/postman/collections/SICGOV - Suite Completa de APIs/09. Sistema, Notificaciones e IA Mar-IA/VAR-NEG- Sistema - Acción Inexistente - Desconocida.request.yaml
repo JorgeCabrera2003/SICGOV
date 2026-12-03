@@ -1,0 +1,22 @@
+$kind: http-request
+name: "VAR-NEG: Sistema - Acción Inexistente / Desconocida"
+url: "{{base_url}}?page=Usuario"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+  Content-Type: application/x-www-form-urlencoded
+queryParams:
+  page: Usuario
+body:
+  type: urlencoded
+  content:
+    peticion: accion_imposible_xyz
+    datos: test
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Rechazo de acción desconocida con HTTP 400', function () {
+          pm.expect(pm.response.code).to.be.oneOf([400, 404]);
+      });
+    language: text/javascript
+order: 7000

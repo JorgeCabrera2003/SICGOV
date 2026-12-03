@@ -83,8 +83,8 @@ if (!function_exists('App\Controllers\generarReporte')) {
                 'map' => fn($p) => [
                     $p['id_producto'],
                     $p['nombre_producto'],
-                    $p['nombre_categoria'],
-                    'Bs. ' . number_format($p['precio_producto'], 2)
+                    $p['nombre_categoria'] ?? $p['categoria_nombre'] ?? 'Sin categoría',
+                    'Bs. ' . number_format((float)($p['precio_producto'] ?? $p['precio'] ?? 0), 2)
                 ]
             ],
             'mesas' => [

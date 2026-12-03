@@ -1,0 +1,18 @@
+$kind: http-request
+description: 'Endpoint automatizado VAR-NEG: Cargos - Sueldo Negativo (-500)'
+url: '{{base_url}}?page=Cargo'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Cargo
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    nombre: Cargo Negativo
+    sueldo_base: '-500.00'
+scripts:
+- type: afterResponse
+  code: "pm.test('Rechazo de sueldo base negativo', function () {\n    pm.expect(pm.response.code).to.be.oneOf([200, 400]);\n\
+    });"

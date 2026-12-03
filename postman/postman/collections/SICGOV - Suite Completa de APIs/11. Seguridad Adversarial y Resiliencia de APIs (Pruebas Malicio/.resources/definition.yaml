@@ -1,0 +1,4 @@
+$kind: collection
+name: 11. Seguridad Adversarial y Resiliencia de APIs (Pruebas Maliciosas)
+description: "Batería exhaustiva de pruebas maliciosas: inyecciones SQL (en auth, filtros y bitácora), Stored/Reflected XSS, bypass de autenticación, tampering de precios, desbordamiento numérico, manipulación de LFI y consistencia transaccional."
+order: 11000

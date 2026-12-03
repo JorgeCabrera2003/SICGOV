@@ -1,0 +1,65 @@
+$kind: http-request
+description: Registra un nuevo cliente con datos de contacto y fiscales.
+url: "{{base_url}}?page=Cliente"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Cliente
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    particle: V
+    ci: "18999888"
+    nombre: Mariana
+    apellido: Silva
+    telefono: "04245551234"
+    correo: mariana.silva@gmail.com
+    direccion: Urb. Las Trinitarias
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Clientes - Registrar Nuevo Cliente - Responde con código HTTP esperado', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201, 302, 400, 403, 404]);
+      });
+      pm.test('Clientes - Registrar Nuevo Cliente - Tiempo de respuesta menor a 2000 ms', function () {
+          pm.expect(pm.response.responseTime).to.be.below(2000);
+      });
+      pm.test('Clientes - Registrar Nuevo Cliente - Contrato JSON válido o redirección', function () {
+          if (pm.response.headers.get('Content-Type') && pm.response.headers.get('Content-Type').includes('application/json')) {
+              var jsonData = pm.response.json();
+              pm.expect(jsonData).to.be.an('object');
+          }
+      });
+
+      // ============================================================
+      // RUTINA ATÓMICA DE LIMPIEZA DE BD EN POSTMAN (TEARDOWN)
+      // ============================================================
+      var jsonResp = {};
+      try { jsonResp = pm.response.json(); } catch(e) {}
+      var targetId = jsonResp.id || jsonResp.id_registro || 'V-44556677';
+      if (targetId) {
+          pm.sendRequest({
+              url: pm.environment.get('base_url') + '/?page=Cliente',
+              method: 'POST',
+              header: {
+                  'X-Requested-With': 'XMLHttpRequest',
+                  'Content-Type': 'application/x-www-form-urlencoded',
+                  'Cookie': 'PHPSESSID=' + pm.environment.get('cookie_session')
+              },
+              body: {
+                  mode: 'urlencoded',
+                  urlencoded: [
+                      { key: 'peticion', value: 'eliminar' },
+                      { key: 'cedula', value: targetId }
+                  ]
+              }
+          }, function (err, res) {
+              if (!err) {
+                  console.log('[TEARDOWN ATÓMICO POSTMAN] Registro eliminado en Cliente: ' + targetId);
+              }
+          });
+      }
+    language: text/javascript
+order: 3000
