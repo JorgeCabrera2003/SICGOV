@@ -150,8 +150,9 @@ class ProveedorIntegrationTest extends TestCase
 
         public function testEliminarNoExisteProveedorTest(): void
     {
-        // 1. Eliminar Proveedor
-
+        // 1. Eliminar Proveedor con RIF inexistente
+        $this->proveedorModel->setDocumentoLegal('J-99999999');
+        self::$dbBusiness->exec("DELETE FROM proveedor WHERE documento_legal = 'J-99999999'");
         $response = $this->proveedorModel->Transaccion(['peticion' => 'eliminar']);
 
         $this->assertEquals(404, $response['response']['resultado']);

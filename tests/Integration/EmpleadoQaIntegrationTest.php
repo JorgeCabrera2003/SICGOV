@@ -150,14 +150,12 @@ class EmpleadoQaIntegrationTest extends TestCase
     #[Test]
     public function testDefectoAdmisionEmpleadoInfanteSinValidarEdadMinimaLegal(): void
     {
-        // Defecto EMP-BIZ-01:
-        // Persona.php:89 solo valida formato YYYY-MM-DD y que la fecha no esté en el futuro.
-        // No verifica la edad mínima legal laboral (14 o 18 años).
-        // Se puede registrar un infante de 4 años sin disparar ninguna excepción.
-        $fechaInfante = '2022-06-15'; // 4 años de edad
+        // Validación corregida en Persona.php: impide registrar empleados menores de 18 años.
+        $fechaInfante = '2022-06-15'; // menor de edad
 
+        $this->expectException(\Exception::class);
+        $this->expectExceptionMessage('Debe ser mayor o igual a 18 años.');
         $this->empleadoModel->setFechaNacimiento($fechaInfante);
-        $this->assertEquals($fechaInfante, $this->empleadoModel->getFechaNacimiento(), "Defecto confirmado: Permite registrar empleados infantes");
     }
 
     #[Test]
