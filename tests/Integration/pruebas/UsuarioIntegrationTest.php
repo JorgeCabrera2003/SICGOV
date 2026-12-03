@@ -118,8 +118,8 @@ class UsuarioIntegrationTest extends TestCase
         // 1. Crear persona y empleado base en la base de datos de negocio
         $this->dbBusiness->exec("INSERT INTO persona (cedula, documento, nombre, apellido, telefono, direccion, sexo)
             VALUES ('{$this->cedulaTest}', 'V', 'Usuario', 'Integracion', '04141234567', 'Calle Test', 'M')");
-        $this->dbBusiness->exec("INSERT INTO empleado (cedula, id_cargo, estatus)
-            VALUES ('{$this->cedulaTest}', 'CARGO00120260519200547232', 1)");
+        $this->dbBusiness->exec("INSERT INTO empleado (cedula, id_cargo, fecha_ingreso, estatus)
+            VALUES ('{$this->cedulaTest}', 'CARGO00120260519200547232', '2026-01-15', 1)");
 
         // 2. Registrar usuario en la base de datos de seguridad
         $this->usuarioModel->setCedula($this->cedulaTest);
@@ -174,8 +174,8 @@ class UsuarioIntegrationTest extends TestCase
         // 1. Preparar usuario activo
         $this->dbBusiness->exec("INSERT INTO persona (cedula, documento, nombre, apellido, telefono, direccion, sexo)
             VALUES ('{$this->cedulaTest}', 'V', 'UserClave', 'Test', '04141234567', 'Calle Test', 'M')");
-        $this->dbBusiness->exec("INSERT INTO empleado (cedula, id_cargo, estatus)
-            VALUES ('{$this->cedulaTest}', 'CARGO00120260519200547232', 1)");
+        $this->dbBusiness->exec("INSERT INTO empleado (cedula, id_cargo, fecha_ingreso, estatus)
+            VALUES ('{$this->cedulaTest}', 'CARGO00120260519200547232', '2026-01-15', 1)");
 
         $this->usuarioModel->setCedula($this->cedulaTest);
         $this->usuarioModel->setUsername($this->usernameTest);
