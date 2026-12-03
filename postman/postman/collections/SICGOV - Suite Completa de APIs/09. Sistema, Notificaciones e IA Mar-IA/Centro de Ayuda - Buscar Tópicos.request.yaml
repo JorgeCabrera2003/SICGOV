@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{base_url}}?page=Ayuda&action=search&q=reservacion"
+method: GET
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Ayuda
+  action: search
+  q: reservacion
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code es 200 OK', function () {
+          pm.expect(pm.response.code).to.equal(200);
+      });
+      pm.test('Retorna tópicos de ayuda interactiva', function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData.status).to.equal('success');
+          pm.expect(Array.isArray(jsonData.data)).to.be.true;
+      });
+    language: text/javascript
+order: 4000

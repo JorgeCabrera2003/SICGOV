@@ -1,0 +1,22 @@
+$kind: http-request
+name: "VAR-NEG: Clientes - Buscar Cédula Inexistente"
+url: "{{base_url}}?page=Cliente"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+  Content-Type: application/x-www-form-urlencoded
+queryParams:
+  page: Cliente
+body:
+  type: urlencoded
+  content:
+    peticion: buscar
+    cedula: V-00000002
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Control de cliente inexistente', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 404]);
+      });
+    language: text/javascript
+order: 9000

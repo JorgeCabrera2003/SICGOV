@@ -1,0 +1,28 @@
+$kind: http-request
+description: Verifica que las credenciales erróneas no otorguen sesión ni expongan información interna.
+url: "{{base_url}}?page=Login"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Login
+body:
+  type: urlencoded
+  content:
+    peticion: sesion
+    particle: V
+    CI: "00000000"
+    password: password_erroneo_intento_ataque
+    g-recaptcha-response: bypass-test
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('SEC-11 - Credencial errónea denegada con 401 o 200 con verificacion=0', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 302, 401]);
+          if (pm.response.code === 200 && pm.response.headers.get('Content-Type').includes('application/json')) {
+              var json = pm.response.json();
+              pm.expect(json.response ? json.response.verificacion : 0).to.be.oneOf([0, false]);
+          }
+      });
+    language: text/javascript
+order: 11000

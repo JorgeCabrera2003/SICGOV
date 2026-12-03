@@ -1,0 +1,17 @@
+$kind: http-request
+description: 'Endpoint automatizado VAR-NEG: Cargos - Eliminar ID Inexistente'
+url: '{{base_url}}?page=Cargo'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Cargo
+body:
+  type: urlencoded
+  content:
+    peticion: eliminar
+    id: CARG999999
+scripts:
+- type: afterResponse
+  code: "pm.test('Control de cargo inexistente', function () {\n    pm.expect(pm.response.code).to.be.oneOf([200, 400, 404]);\n\
+    });"

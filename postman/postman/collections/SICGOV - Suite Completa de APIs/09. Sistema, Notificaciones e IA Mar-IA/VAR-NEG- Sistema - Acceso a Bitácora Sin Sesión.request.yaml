@@ -1,0 +1,24 @@
+$kind: http-request
+name: "VAR-NEG: Sistema - Acceso a Bitácora Sin Sesión"
+url: "{{base_url}}?page=Bitacora"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+  Content-Type: application/x-www-form-urlencoded
+queryParams:
+  page: Bitacora
+body:
+  type: urlencoded
+  content:
+    peticion: listar
+    action: listarJson
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Bloqueo de endpoint administrativo sin sesión', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 401, 403]);
+          var json = pm.response.json();
+          pm.expect(json.success === false || json.message === 'Sesión no iniciada').to.be.true;
+      });
+    language: text/javascript
+order: 8000

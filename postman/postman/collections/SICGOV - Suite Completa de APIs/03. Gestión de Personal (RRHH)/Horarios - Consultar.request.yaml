@@ -1,0 +1,18 @@
+$kind: http-request
+description: Endpoint automatizado Horarios - Consultar
+url: '{{base_url}}?page=Horario'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Horario
+body:
+  type: urlencoded
+  content:
+    peticion: consultar
+    modulo: Horario
+scripts:
+- type: afterResponse
+  code: "pm.test('Status code es 200 OK', function () {\n    pm.expect(pm.response.code).to.equal(200);\n});\npm.test('Retorna\
+    \ planificación de horarios', function () {\n    var jsonData = pm.response.json();\n    pm.expect(jsonData.resultado).to.equal(200);\n\
+    \    pm.expect(Array.isArray(jsonData.datos)).to.be.true;\n});"

@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{base_url}}?page=Proveedor"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Proveedor
+body:
+  type: urlencoded
+  content:
+    peticion: consultar
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code es 200 OK', function () {
+          pm.expect(pm.response.code).to.equal(200);
+      });
+      pm.test('Retorna catálogo de proveedores', function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData.resultado).to.equal(200);
+          pm.expect(Array.isArray(jsonData.datos)).to.be.true;
+      });
+    language: text/javascript
+order: 4000

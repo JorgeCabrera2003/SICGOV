@@ -1,0 +1,23 @@
+$kind: http-request
+description: Consulta pública de detalles de producto para el carrito web.
+url: "{{base_url}}/?page=PedidoPublico&action=buscarProducto&id=PROD-000120260611"
+method: GET
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: PedidoPublico
+  action: buscarProducto
+  id: PROD-000120260611
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code es 200 OK', function () {
+          pm.expect(pm.response.code).to.equal(200);
+      });
+      pm.test('Catálogo público retorna información del producto', function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData.success).to.be.true;
+          pm.expect(jsonData.data.id_producto).to.equal('PROD-000120260611');
+      });
+    language: text/javascript
+order: 7000

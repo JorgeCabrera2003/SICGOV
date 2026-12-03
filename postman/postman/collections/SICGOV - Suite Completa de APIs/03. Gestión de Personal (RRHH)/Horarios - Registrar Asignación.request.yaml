@@ -1,0 +1,22 @@
+$kind: http-request
+description: Endpoint automatizado Horarios - Registrar Asignación
+url: '{{base_url}}?page=Horario'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Horario
+body:
+  type: urlencoded
+  content:
+    modulo: Horario
+    peticion: registrar
+    cedula_empleado: V-70444533
+    id_turno: TUR1381202609171130311381
+    fecha: '2026-12-18'
+scripts:
+- type: afterResponse
+  code: "pm.test('Horarios - Registrar Asignación - Status HTTP esperado (200, 201)', function () {\n    pm.expect(pm.response.code).to.be.oneOf([200,\
+    \ 201]);\n});\npm.test('Horarios - Registrar Asignación - Respuesta JSON válida y < 5000 ms', function () {\n    pm.expect(pm.response.responseTime).to.be.below(5000);\n\
+    \    var ct = pm.response.headers.get('Content-Type') || '';\n    if (pm.response.code !== 204) {\n        var j = pm.response.json();\n\
+    \        pm.expect(j).to.be.an('object');\n    }\n});\npm.expect(pm.response.json().resultado).to.be.oneOf([200, 201]);"

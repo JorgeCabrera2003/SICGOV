@@ -58,8 +58,9 @@ async function rellenar(pos, accion, modulo = "Proveedor") {
   const linea = $(pos).closest('tr');
   const tabla = $('#tabla' + modulo).DataTable();
   const datosFila = tabla.row(linea).data();
+  let str_accion = accion == 0 ? "modificar" : (accion == 1 ? "eliminar" : accion);
 
-  proveedor.EditarFormProveedor(datosFila, accion)
+  proveedor.EditarFormProveedor(datosFila, str_accion)
 }
 
 $(document).on('click', '.btn-editar', function () {

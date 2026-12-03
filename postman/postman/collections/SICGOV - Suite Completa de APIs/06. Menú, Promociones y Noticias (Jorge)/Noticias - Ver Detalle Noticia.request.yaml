@@ -1,0 +1,19 @@
+$kind: http-request
+description: Endpoint automatizado Noticias - Ver Detalle Noticia
+url: '{{base_url}}?page=Noticia'
+method: GET
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Noticia
+body:
+  type: urlencoded
+  content: {}
+scripts:
+- type: beforeRequest
+  code: 'var targetId = pm.collectionVariables.get(''test_id_noticia'') || ''NOTC20261022120000001'';
+
+    pm.variables.set(''target_id_noticia'', targetId);'
+- type: afterResponse
+  code: "pm.test(\"Status code es 200 OK\", function () {\n    pm.response.to.have.status(200);\n});\npm.test(\"Vista de detalle\
+    \ de noticia cargada\", function () {\n    pm.expect(pm.response.text().length).to.be.above(100);\n});"

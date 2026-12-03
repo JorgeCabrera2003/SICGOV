@@ -1,0 +1,33 @@
+$kind: http-request
+description: Actualiza nombre, teléfono y dirección del cliente.
+url: "{{base_url}}?page=Cliente"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Cliente
+body:
+  type: urlencoded
+  content:
+    peticion: modificar
+    id: V-18999888
+    nombre: Mariana Sofia
+    telefono: "04245559999"
+    direccion: Cabudare, Lara
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Clientes - Modificar Datos Cliente - Responde con código HTTP esperado', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201, 302, 400, 403, 404]);
+      });
+      pm.test('Clientes - Modificar Datos Cliente - Tiempo de respuesta menor a 2000 ms', function () {
+          pm.expect(pm.response.responseTime).to.be.below(2000);
+      });
+      pm.test('Clientes - Modificar Datos Cliente - Contrato JSON válido o redirección', function () {
+          if (pm.response.headers.get('Content-Type') && pm.response.headers.get('Content-Type').includes('application/json')) {
+              var jsonData = pm.response.json();
+              pm.expect(jsonData).to.be.an('object');
+          }
+      });
+    language: text/javascript
+order: 4000

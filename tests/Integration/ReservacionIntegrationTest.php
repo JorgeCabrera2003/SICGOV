@@ -8,11 +8,6 @@ use App\Helpers\Helper;
 use App\Core\Database;
 use PDO;
 
-/**
- * Pruebas de Integración para el Módulo de Reservaciones.
- * Interactúa directamente con la base de datos de pruebas (goobv-sistema-test).
- * Valida persistencia real, relaciones de mesa/cliente, reglas de capacidad y solapamiento.
- */
 class ReservacionIntegrationTest extends TestCase
 {
     private PDO $db;
@@ -257,5 +252,135 @@ class ReservacionIntegrationTest extends TestCase
         $stmt = $this->db->prepare("SELECT COUNT(*) FROM reservacion WHERE id_reservacion = :id");
         $stmt->execute([':id' => $this->idReservacionTest]);
         $this->assertEquals(0, (int)$stmt->fetchColumn(), 'La reservación no debe existir en la BD tras ser eliminada');
+    }
+
+    public function testListadoAgendaPorRangoDeFechasEnBDReal(): void
+    {
+        // 1. Insertar reservación
+        $reservacion = new Reservacion();
+        $reservacion->setId($this->idReservacionTest);
+        $reservacion->setCedulaCliente($this->cedulaClienteTest);
+        $reservacion->setIdMesa($this->idMesaTest);
+        $reservacion->setFecha($this->fechaFutura);
+        $reservacion->setHora('20:00:00');
+        $reservacion->setHoraFin('22:00:00');
+        $reservacion->setEstado('CONFIRMADA');
+        $reservacion->setCantidadPersonas(4);
+        $reservacion->Transaccion(['peticion' => 'registrar']);
+
+        // 2. Listar con filtros de fecha
+        $filtros = [
+            'desde' => $this->fechaFutura,
+            'hasta' => $this->fechaFutura
+        ];
+        $resList = $reservacion->Transaccion(['peticion' => 'listar', 'filtros' => $filtros]);
+
+        $this->assertEquals(1, $resList['estado']);
+        $this->assertEquals(200, $resList['response']['resultado']);
+        $eventos = $resList['response']['datos'] ?? [];
+
+        $encontrado = false;
+        foreach ($eventos as $ev) {
+            if ($ev['id'] === $this->idReservacionTest) {
+                $encontrado = true;
+                $this->assertEquals($this->fechaFutura . 'T20:00:00', $ev['start']);
+                $this->assertEquals($this->fechaFutura . 'T22:00:00', $ev['end']);
+                $this->assertEquals('CONFIRMADA', $ev['extendedProps']['estado']);
+                break;
+            }
+        }
+
+        $this->assertTrue($encontrado, 'La agenda debe retornar el evento de reservación con sus propiedades de calendario');
+    }
+
+    public function testCancelacionDeReservaYPersistenciaDeEstado(): void
+    {
+        // 1. Insertar reservación inicial
+        $reservacion = new Reservacion();
+        $reservacion->setId($this->idReservacionTest);
+        $reservacion->setCedulaCliente($this->cedulaClienteTest);
+        $reservacion->setIdMesa($this->idMesaTest);
+        $reservacion->setFecha($this->fechaFutura);
+        $reservacion->setHora('14:00:00');
+        $reservacion->setHoraFin('16:00:00');
+        $reservacion->setEstado('PENDIENTE');
+        $reservacion->setCantidadPersonas(2);
+        $reservacion->Transaccion(['peticion' => 'registrar']);
+
+        // 2. Cambiar estado a CANCELADA
+        $reservacion->setEstado('CANCELADA');
+        $resMod = $reservacion->Transaccion(['peticion' => 'modificar']);
+        $this->assertEquals(1, $resMod['estado']);
+
+        // 3. Verificar en BD real
+        $stmt = $this->db->prepare("SELECT estado FROM reservacion WHERE id_reservacion = :id");
+        $stmt->execute([':id' => $this->idReservacionTest]);
+        $estadoActual = $stmt->fetchColumn();
+        $this->assertEquals('CANCELADA', $estadoActual, 'El estado en base de datos debe ser CANCELADA');
+    }
+
+    public function testValidarRechazoMesaInexistenteEnBDReal(): void
+    {
+        $reservacion = new Reservacion();
+        $reservacion->setId($this->idReservacionTest);
+        $reservacion->setCedulaCliente($this->cedulaClienteTest);
+        $reservacion->setIdMesa('MESA99999999999999999');
+        $reservacion->setFecha($this->fechaFutura);
+        $reservacion->setHora('12:00:00');
+        $reservacion->setHoraFin('14:00:00');
+        $reservacion->setCantidadPersonas(2);
+
+        $validacion = $reservacion->Transaccion(['peticion' => 'validar']);
+
+        $this->assertEquals(-1, $validacion['estado']);
+        $this->assertEquals(404, $validacion['response']['resultado']);
+        $this->assertStringContainsString('mesa seleccionada no existe en el sistema', $validacion['response']['mensaje']);
+    }
+
+    public function testConsultarDetalleReservacionExistenteRetornaDatosCompletos(): void
+    {
+        
+        $reservacion = new Reservacion();
+        $reservacion->setId($this->idReservacionTest);
+        $reservacion->setCedulaCliente($this->cedulaClienteTest);
+        $reservacion->setIdMesa($this->idMesaTest);
+        $reservacion->setFecha($this->fechaFutura);
+        $reservacion->setHora('19:00:00');
+        $reservacion->setHoraFin('21:00:00');
+        $reservacion->setEstado('CONFIRMADA');
+        $reservacion->setCantidadPersonas(4);
+        $resReg = $reservacion->Transaccion(['peticion' => 'registrar']);
+        $this->assertEquals(1, $resReg['estado'], 'La reservación debe registrarse antes de consultar');
+
+        // 2. Consultar detalle de la reservación (petición 'detalle')
+        $resConsulta = new Reservacion();
+        $resConsulta->setId($this->idReservacionTest);
+        $detalle = $resConsulta->Transaccion(['peticion' => 'detalle']);
+
+        $this->assertEquals(1, $detalle['estado'], 'La consulta debe responder con estado 1 (éxito)');
+        $this->assertEquals(200, $detalle['response']['resultado'], 'El código HTTP interno debe ser 200');
+        $this->assertArrayHasKey('registro', $detalle['response']);
+
+        $reg = $detalle['response']['registro'];
+        $this->assertEquals($this->idReservacionTest, $reg['id_reservacion']);
+        $this->assertEquals($this->cedulaClienteTest, $reg['cedula_cliente']);
+        $this->assertEquals($this->fechaFutura, $reg['fecha']);
+        $this->assertEquals('19:00:00', $reg['hora']);
+        $this->assertEquals('21:00:00', $reg['hora_fin']);
+        $this->assertEquals('CONFIRMADA', $reg['estado']);
+        $this->assertEquals(4, (int)$reg['cantidad_personas']);
+        $this->assertNotEmpty($reg['nombre'], 'La consulta debe incluir los datos de persona del cliente');
+        $this->assertNotEmpty($reg['apellido']);
+    }
+
+    public function testConsultarDetalleReservacionInexistenteRetornaError404(): void
+    {
+        $resConsulta = new Reservacion();
+        $resConsulta->setId('RES99999999999999999');
+        $detalle = $resConsulta->Transaccion(['peticion' => 'detalle']);
+
+        $this->assertEquals(-1, $detalle['estado'], 'Debe retornar estado -1 si no existe');
+        $this->assertEquals(404, $detalle['response']['resultado'], 'Debe retornar código 404');
+        $this->assertStringContainsString('no encontrada', $detalle['response']['mensaje']);
     }
 }

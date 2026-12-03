@@ -1,0 +1,20 @@
+$kind: http-request
+description: Endpoint automatizado Menú - Inactivar / Eliminar Plato
+url: '{{base_url}}?page=Menu'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Menu
+body:
+  type: urlencoded
+  content:
+    peticion: eliminar
+    id: PROD999
+scripts:
+- type: afterResponse
+  code: "pm.test('Menú - Inactivar / Eliminar Plato - Responde con código HTTP esperado', function () {\n    pm.expect(pm.response.code).to.be.oneOf([200,\
+    \ 201, 302, 400, 403, 404]);\n});\npm.test('Menú - Inactivar / Eliminar Plato - Tiempo de respuesta menor a 2000 ms',\
+    \ function () {\n    pm.expect(pm.response.responseTime).to.be.below(2000);\n});\npm.test('Menú - Inactivar / Eliminar\
+    \ Plato - Contrato JSON válido o redirección', function () {\n    if (pm.response.headers.get('Content-Type') && pm.response.headers.get('Content-Type').includes('application/json'))\
+    \ {\n        var jsonData = pm.response.json();\n        pm.expect(jsonData).to.be.an('object');\n    }\n});"

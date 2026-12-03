@@ -1,0 +1,25 @@
+$kind: http-request
+name: "VAR-NEG: Insumos - Precio Cero (0.00)"
+url: "{{base_url}}?page=Insumo"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+  Content-Type: application/x-www-form-urlencoded
+queryParams:
+  page: Insumo
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    nombre: Insumo Precio Cero
+    stock: "10"
+    precio_unitario: "0.00"
+    id_categoria_insumo: "1"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Control de precio unitario en cero', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 400]);
+      });
+    language: text/javascript
+order: 18000

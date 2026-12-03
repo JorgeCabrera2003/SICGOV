@@ -1,0 +1,17 @@
+$kind: http-request
+description: Endpoint automatizado Menú - Listar Unidades de Medida
+url: '{{base_url}}?page=Menu'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Menu
+body:
+  type: urlencoded
+  content:
+    peticion: unidades
+scripts:
+- type: afterResponse
+  code: "pm.test('Status code es 200 OK', function () {\n    pm.expect(pm.response.code).to.equal(200);\n});\npm.test('Retorna\
+    \ catálogo de unidades de medida', function () {\n    var jsonData = pm.response.json();\n    pm.expect(Array.isArray(jsonData)\
+    \ || typeof jsonData === 'object').to.be.true;\n});"

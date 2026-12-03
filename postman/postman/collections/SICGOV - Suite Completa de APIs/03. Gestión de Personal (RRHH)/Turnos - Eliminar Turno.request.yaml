@@ -1,0 +1,20 @@
+$kind: http-request
+description: Endpoint automatizado Turnos - Eliminar Turno
+url: '{{base_url}}?page=Turno'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Turno
+body:
+  type: urlencoded
+  content:
+    modulo: Turno
+    peticion: eliminar
+    id_turno: '{{target_id_turno}}'
+scripts:
+- type: afterResponse
+  code: "pm.test('Turnos - Eliminar Turno - Status HTTP esperado (200)', function () {\n    pm.expect(pm.response.code).to.be.oneOf([200]);\n\
+    });\npm.test('Turnos - Eliminar Turno - Respuesta JSON válida y < 5000 ms', function () {\n    pm.expect(pm.response.responseTime).to.be.below(5000);\n\
+    \    var ct = pm.response.headers.get('Content-Type') || '';\n    if (pm.response.code !== 204) {\n        var j = pm.response.json();\n\
+    \        pm.expect(j).to.be.an('object');\n    }\n});\npm.expect(pm.response.json().resultado).to.equal(200);"

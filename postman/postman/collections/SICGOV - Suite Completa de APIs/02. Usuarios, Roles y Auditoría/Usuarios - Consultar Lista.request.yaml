@@ -1,0 +1,30 @@
+$kind: http-request
+url: "{{base_url}}?page=Usuario"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Usuario
+body:
+  type: urlencoded
+  content:
+    peticion: consultar
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code es 200 OK', function () {
+          pm.expect(pm.response.code).to.equal(200);
+      });
+      pm.test('Lista de usuarios retornada correctamente', function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData.resultado).to.equal(200);
+          pm.expect(Array.isArray(jsonData.datos)).to.be.true;
+          if (jsonData.datos.length > 0) {
+              var nonAdmin = jsonData.datos.find(u => u.cedula !== 'V-00000000') || jsonData.datos[0];
+              pm.environment.set('test_user_cedula', nonAdmin.cedula);
+              pm.collectionVariables.set('test_user_cedula', nonAdmin.cedula);
+              console.log('Cédula de usuario para pruebas capturada:', nonAdmin.cedula);
+          }
+      });
+    language: text/javascript
+order: 1000

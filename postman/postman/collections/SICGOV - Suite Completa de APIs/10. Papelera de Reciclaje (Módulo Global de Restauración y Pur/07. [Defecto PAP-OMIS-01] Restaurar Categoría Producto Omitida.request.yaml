@@ -1,0 +1,22 @@
+$kind: http-request
+name: 07. [Defecto PAP-OMIS-01] Restaurar Categoría Producto Omitida (400)
+url: "{{base_url}}?page=Papelera"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Papelera
+body:
+  type: urlencoded
+  content:
+    peticion: restaurar
+    modulo: CATEGORIAS_PRODUCTO
+    id: CAT001
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Defecto PAP-OMIS-01: Rechaza módulo CATEGORIAS_PRODUCTO con 400', function () {
+          pm.expect(pm.response.code).to.equal(400);
+      });
+    language: text/javascript
+order: 7000

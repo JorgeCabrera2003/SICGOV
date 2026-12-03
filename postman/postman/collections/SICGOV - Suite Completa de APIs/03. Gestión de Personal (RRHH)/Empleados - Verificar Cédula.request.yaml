@@ -1,0 +1,18 @@
+$kind: http-request
+description: Endpoint automatizado Empleados - Verificar Cédula
+url: '{{base_url}}?page=Empleado'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Empleado
+body:
+  type: urlencoded
+  content:
+    peticion: verificar_cedula
+    cedula: '{{test_cedula_empleado}}'
+scripts:
+- type: afterResponse
+  code: "pm.test('Status code es 200 OK', function () {\n    pm.expect(pm.response.code).to.equal(200);\n});\npm.test('Verificación\
+    \ de cédula de empleado procesada', function () {\n    var jsonData = pm.response.json();\n    pm.expect(jsonData.resultado).to.equal(200);\n\
+    \    pm.expect(jsonData.existe).to.be.true;\n});"

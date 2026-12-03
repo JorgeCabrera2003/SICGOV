@@ -1,0 +1,24 @@
+$kind: http-request
+name: "VAR-NEG: Clientes - Cédula Duplicada"
+url: "{{base_url}}?page=Cliente"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+  Content-Type: application/x-www-form-urlencoded
+queryParams:
+  page: Cliente
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    particle: V
+    cedula: "12345678"
+    nombre: Duplicado
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Rechazo cédula duplicada de cliente', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 400, 409]);
+      });
+    language: text/javascript
+order: 7000

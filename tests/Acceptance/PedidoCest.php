@@ -5,7 +5,8 @@ namespace Tests\Acceptance;
 use Tests\Support\AcceptanceTester;
 
 /**
- * Suite de Aceptación / Interfaz para el Módulo de Pedidos y POS
+ * Suite de Aceptación / Interfaz (Selenium WebDriver) para el Módulo de Pedidos y POS.
+ * Evalúa tabla de pedidos, apertura del Terminal POS (#modalPOS), filtrado de productos y detalle de comanda.
  */
 class PedidoCest
 {
@@ -31,15 +32,37 @@ class PedidoCest
         }
     }
 
-    public function probarPanelAdminPedidosYPOS(AcceptanceTester $I): void
+    /**
+     * Evalúa el panel de Pedidos, apertura de Terminal POS, filtros de categorías y selección de producto.
+     */
+    public function probarPanelAdminPedidosYTerminalPOS(AcceptanceTester $I): void
     {
         $I->amOnPage('/');
         if (!empty($this->cookieSession)) {
             $I->setCookie('PHPSESSID', $this->cookieSession);
         }
         $I->amOnPage('/?page=pedidos');
-        $I->waitForElementVisible('body', 5);
+        $I->waitForElementVisible('#pedidosTable', 10);
         $I->see('Pedidos');
         $I->makeScreenshot('23_pedidos_admin_pos_panel');
+
+        // Abrir Terminal POS (#modalPOS)
+        $I->waitForElementVisible('button[data-bs-target="#modalPOS"]', 5);
+        $I->click('button[data-bs-target="#modalPOS"]');
+        $I->waitForElementVisible('#modalPOS', 5);
+        $I->waitForElementVisible('#posFiltros', 5);
+        $I->wait(1);
+
+        // Probar filtro de categorías en POS
+        $I->executeJS("
+            var btns = document.querySelectorAll('#posFiltros button');
+            if (btns.length > 1) btns[1].click();
+        ");
+        $I->wait(1);
+        $I->makeScreenshot('pedidos_pos_modal_abierto');
+
+        // Cerrar modal POS
+        $I->executeJS("var closeBtn = document.querySelector('#modalPOS .btn-close'); if(closeBtn) closeBtn.click();");
+        $I->wait(1);
     }
 }

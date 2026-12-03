@@ -235,4 +235,95 @@ class NoticiaIntegrationTest extends TestCase
         $estatus = (int)$stmt->fetchColumn();
         $this->assertEquals(0, $estatus, 'La noticia debe quedar con baja lógica (estatus = 0) en la base de datos');
     }
+
+    public function testDesvinculacionRealDeImagenNoticiaEnBaseDeDatos(): void
+    {
+        // 1. Registrar noticia
+        $noticia = new Noticia();
+        $noticia->setId($this->idNoticiaTest);
+        $noticia->setCedula($this->cedulaAutorTest);
+        $noticia->setTitulo('Noticia para desvincular imagen');
+        $noticia->setSubtitulo('Subtítulo');
+        $noticia->setContenido('Contenido de prueba para desvincular.');
+        $noticia->setTipo('INFO');
+        $noticia->setFechaPublicacion(date('Y-m-d H:i:s', strtotime('-5 hours')));
+        $noticia->Transaccion(['peticion' => 'registrar']);
+
+        // 2. Insertar imagen asociada
+        $stmtImg = $this->db->prepare("INSERT INTO imagen (id_imagen, entidad_tipo, entidad_id, direccion, orden, es_principal) 
+                                       VALUES (:id_imagen, 'NOTICIA', :id_noticia, '/assets/img/noticias/desvincular.jpg', 1, 1)");
+        $stmtImg->execute([
+            ':id_imagen' => $this->idImagenTest,
+            ':id_noticia' => $noticia->getId()
+        ]);
+
+        // 3. Ejecutar desvinculación a través de la transacción
+        $resDesv = $noticia->Transaccion(['peticion' => 'eliminar_imagen', 'id_imagen' => $this->idImagenTest]);
+        $this->assertEquals(200, $resDesv['response']['resultado']);
+
+        // 4. Verificar en base de datos que ya no existe en la tabla imagen
+        $stmtCheck = $this->db->prepare("SELECT COUNT(*) FROM imagen WHERE id_imagen = :id");
+        $stmtCheck->execute([':id' => $this->idImagenTest]);
+        $conteo = (int)$stmtCheck->fetchColumn();
+        $this->assertEquals(0, $conteo, 'La imagen debe haber sido eliminada físicamente de la tabla imagen');
+    }
+
+    public function testActualizacionDeImagenPrincipalEnBaseDeDatosReal(): void
+    {
+        // 1. Registrar noticia
+        $noticia = new Noticia();
+        $noticia->setId($this->idNoticiaTest);
+        $noticia->setCedula($this->cedulaAutorTest);
+        $noticia->setTitulo('Noticia con múltiples imágenes');
+        $noticia->setSubtitulo('Subtítulo');
+        $noticia->setContenido('Contenido para validar alternancia de imagen principal.');
+        $noticia->setTipo('INFO');
+        $noticia->setFechaPublicacion(date('Y-m-d H:i:s', strtotime('-5 hours')));
+        $noticia->Transaccion(['peticion' => 'registrar']);
+
+        $idImg1 = $this->idImagenTest . '_1';
+        $idImg2 = $this->idImagenTest . '_2';
+
+        // 2. Insertar dos imágenes (img1 principal, img2 secundaria)
+        $stmtImg = $this->db->prepare("INSERT INTO imagen (id_imagen, entidad_tipo, entidad_id, direccion, orden, es_principal) 
+                                       VALUES (:id, 'NOTICIA', :nid, :dir, :ord, :esp)");
+        $stmtImg->execute([':id' => $idImg1, ':nid' => $noticia->getId(), ':dir' => '/assets/img/noticias/img1.jpg', ':ord' => 1, ':esp' => 1]);
+        $stmtImg->execute([':id' => $idImg2, ':nid' => $noticia->getId(), ':dir' => '/assets/img/noticias/img2.jpg', ':ord' => 2, ':esp' => 0]);
+
+        // 3. Marcar img2 como principal
+        $resSet = $noticia->Transaccion(['peticion' => 'marcar_principal', 'id_imagen' => $idImg2]);
+        $this->assertEquals(200, $resSet['response']['resultado']);
+
+        // 4. Verificar en BD que img2 es principal y img1 ya no lo es
+        $stmtVerif = $this->db->prepare("SELECT id_imagen, es_principal FROM imagen WHERE entidad_id = :nid");
+        $stmtVerif->execute([':nid' => $noticia->getId()]);
+        $imagenes = $stmtVerif->fetchAll(PDO::FETCH_KEY_PAIR);
+
+        $this->assertEquals(0, (int)$imagenes[$idImg1], 'La imagen 1 debe haber dejado de ser principal');
+        $this->assertEquals(1, (int)$imagenes[$idImg2], 'La imagen 2 debe ser la nueva principal');
+    }
+
+    public function testNoticiaConBajaLogicaNoApareceEnCatalogoPublico(): void
+    {
+        // 1. Registrar noticia
+        $noticia = new Noticia();
+        $noticia->setId($this->idNoticiaTest);
+        $noticia->setCedula($this->cedulaAutorTest);
+        $noticia->setTitulo('Noticia Oculta por Baja Lógica');
+        $noticia->setSubtitulo('Subtítulo');
+        $noticia->setContenido('Contenido que no debe verse públicamente.');
+        $noticia->setTipo('ALERTA');
+        $noticia->setFechaPublicacion(date('Y-m-d H:i:s', strtotime('-5 hours')));
+        $noticia->Transaccion(['peticion' => 'registrar']);
+
+        // 2. Dar de baja lógica
+        $noticia->Transaccion(['peticion' => 'eliminar']);
+
+        // 3. Consultar portal público
+        $resPublico = $noticia->ConsultarNoticiasPublicas([]);
+        $noticiasPublicas = $resPublico['datos'] ?? [];
+
+        $idsPublicos = array_column($noticiasPublicas, 'id_noticia');
+        $this->assertNotContains($noticia->getId(), $idsPublicos, 'Una noticia con baja lógica no debe listarse en el portal público');
+    }
 }

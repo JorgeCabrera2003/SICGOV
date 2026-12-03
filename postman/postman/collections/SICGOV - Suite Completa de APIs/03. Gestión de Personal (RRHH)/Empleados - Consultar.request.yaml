@@ -1,0 +1,19 @@
+$kind: http-request
+description: Endpoint automatizado Empleados - Consultar
+url: '{{base_url}}?page=Empleado'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Empleado
+body:
+  type: urlencoded
+  content:
+    peticion: consultar
+scripts:
+- type: afterResponse
+  code: "pm.test('Status code es 200 OK', function () {\n    pm.expect(pm.response.code).to.equal(200);\n});\npm.test('Retorna\
+    \ listado de empleados registrados', function () {\n    var jsonData = pm.response.json();\n    pm.expect(jsonData.resultado).to.equal(200);\n\
+    \    pm.expect(Array.isArray(jsonData.datos)).to.be.true;\n    if (jsonData.datos.length > 0) {\n        pm.environment.set('test_cedula_empleado',\
+    \ jsonData.datos[0].cedula);\n        pm.collectionVariables.set('test_cedula_empleado', jsonData.datos[0].cedula);\n\
+    \        console.log('Cédula de empleado capturada:', jsonData.datos[0].cedula);\n    }\n});"

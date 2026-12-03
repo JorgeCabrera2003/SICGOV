@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{base_url}}?page=Notification"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Notification
+body:
+  type: urlencoded
+  content:
+    peticion: marcar-todas
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code es 200 OK', function () {
+          pm.expect(pm.response.code).to.equal(200);
+      });
+      pm.test('Notificaciones marcadas como leídas', function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData.resultado).to.equal(200);
+          pm.expect(jsonData.success).to.be.true;
+      });
+    language: text/javascript
+order: 2000

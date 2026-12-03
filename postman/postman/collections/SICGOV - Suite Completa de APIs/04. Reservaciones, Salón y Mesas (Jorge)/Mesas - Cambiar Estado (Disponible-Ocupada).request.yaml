@@ -1,0 +1,32 @@
+$kind: http-request
+name: Mesas - Cambiar Estado (Disponible/Ocupada)
+url: "{{base_url}}?page=Mesas"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Mesas
+body:
+  type: urlencoded
+  content:
+    peticion: cambiar_estado
+    id_mesa: "{{target_id_mesa}}"
+    estado: OCUPADA
+scripts:
+  - type: beforeRequest
+    code: |-
+      var targetMesa = pm.collectionVariables.get('test_id_mesa') || 'MESA20261025140000001';
+      pm.variables.set('target_id_mesa', targetMesa);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Status code es 200 OK", function () {
+          pm.response.to.have.status(200);
+      });
+      pm.test("Cambio de estado de mesa procesado", function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData).to.be.an('object');
+          pm.expect(jsonData).to.have.any.keys('resultado', 'estado', 'mensaje');
+      });
+    language: text/javascript
+order: 7000

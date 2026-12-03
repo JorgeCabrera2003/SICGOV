@@ -1,0 +1,29 @@
+$kind: http-request
+description: Modifica la información básica del perfil del usuario autenticado.
+url: "{{base_url}}?page=Perfil"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Perfil
+body:
+  type: urlencoded
+  content:
+    peticion: actualizar-perfil
+    nombre: Administrador
+    apellido: General
+    telefono: 0414-9998877
+    correo: admin@goodvibes.com
+    direccion: Cabudare Centro
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code es 200 OK o Redirección', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 302]);
+      });
+      pm.test('Respuesta de módulo de perfil procesada', function () {
+          var bodyText = pm.response.text();
+          pm.expect(bodyText.length).to.be.above(0);
+      });
+    language: text/javascript
+order: 8000

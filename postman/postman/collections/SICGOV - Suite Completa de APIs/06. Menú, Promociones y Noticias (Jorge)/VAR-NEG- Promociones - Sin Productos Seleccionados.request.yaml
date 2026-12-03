@@ -1,0 +1,24 @@
+$kind: http-request
+description: 'Endpoint automatizado VAR-NEG: Promociones - Sin Productos Seleccionados'
+url: '{{base_url}}?page=Promocion'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Promocion
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    nombre: Promo Sin Productos
+    tipo_descuento: PORCENTAJE
+    valor_descuento: '15'
+    descripcion: Validación negativa sin productos
+    fecha_inicio: '2026-12-01'
+    fecha_fin: '2026-12-15'
+scripts:
+- type: afterResponse
+  code: "pm.test('VAR-NEG: Promociones - Sin Productos - Status HTTP esperado (400)', function () {\n    pm.expect(pm.response.code).to.be.oneOf([400]);\n\
+    });\npm.test('VAR-NEG: Promociones - Sin Productos - Respuesta JSON válida y < 5000 ms', function () {\n    pm.expect(pm.response.responseTime).to.be.below(5000);\n\
+    \    var ct = pm.response.headers.get('Content-Type') || '';\n    if (pm.response.code !== 204) {\n        var j = pm.response.json();\n\
+    \        pm.expect(j).to.be.an('object');\n    }\n});\npm.expect(pm.response.json().resultado).to.equal(400);"

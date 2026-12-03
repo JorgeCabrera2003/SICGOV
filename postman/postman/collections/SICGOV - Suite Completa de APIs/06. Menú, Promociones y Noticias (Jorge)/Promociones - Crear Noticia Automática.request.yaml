@@ -1,0 +1,21 @@
+$kind: http-request
+description: Endpoint automatizado Promociones - Crear Noticia Automática
+url: '{{base_url}}?page=Promocion'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Promocion
+body:
+  type: urlencoded
+  content:
+    peticion: crear_noticia
+    id_promocion: '{{target_id_promocion}}'
+scripts:
+- type: afterResponse
+  code: "pm.test('Promociones - Crear Noticia Automática - Status HTTP esperado (200, 201)', function () {\n    pm.expect(pm.response.code).to.be.oneOf([200,\
+    \ 201]);\n});\npm.test('Promociones - Crear Noticia Automática - Respuesta JSON válida y < 5000 ms', function () {\n \
+    \   pm.expect(pm.response.responseTime).to.be.below(5000);\n    var ct = pm.response.headers.get('Content-Type') || '';\n\
+    \    if (pm.response.code !== 204) {\n        var j = pm.response.json();\n        pm.expect(j).to.be.an('object');\n\
+    \    }\n});\nvar j = pm.response.json();\npm.expect(j.resultado).to.be.oneOf([200, 201]);\nif (j.id_noticia) { pm.environment.set('target_id_noticia',\
+    \ j.id_noticia); pm.collectionVariables.set('target_id_noticia', j.id_noticia); }"

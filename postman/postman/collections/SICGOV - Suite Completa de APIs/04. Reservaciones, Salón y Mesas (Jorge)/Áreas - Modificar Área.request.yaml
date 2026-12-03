@@ -1,0 +1,32 @@
+$kind: http-request
+description: Actualiza capacidad y denominación del área.
+url: "{{base_url}}?page=Areas"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Areas
+body:
+  type: urlencoded
+  content:
+    peticion: modificar
+    id: AREA001
+    nombre: Terraza Lounge VIP
+    capacidad_mesas: "12"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Áreas - Modificar Área - Responde con código HTTP esperado', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201, 302, 400, 403, 404]);
+      });
+      pm.test('Áreas - Modificar Área - Tiempo de respuesta menor a 2000 ms', function () {
+          pm.expect(pm.response.responseTime).to.be.below(2000);
+      });
+      pm.test('Áreas - Modificar Área - Contrato JSON válido o redirección', function () {
+          if (pm.response.headers.get('Content-Type') && pm.response.headers.get('Content-Type').includes('application/json')) {
+              var jsonData = pm.response.json();
+              pm.expect(jsonData).to.be.an('object');
+          }
+      });
+    language: text/javascript
+order: 11000

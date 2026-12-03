@@ -1,0 +1,24 @@
+$kind: http-request
+description: Devuelve el historial de actividad y bitácora del usuario actual.
+url: "{{base_url}}?page=Perfil"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Perfil
+body:
+  type: urlencoded
+  content:
+    peticion: obtener-actividad
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code es 200 OK o Redirección', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 302]);
+      });
+      pm.test('Respuesta de actividad de perfil procesada', function () {
+          var bodyText = pm.response.text();
+          pm.expect(bodyText.length).to.be.above(0);
+      });
+    language: text/javascript
+order: 10000

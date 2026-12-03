@@ -1,0 +1,35 @@
+$kind: http-request
+description: Endpoint automatizado Asistencia - Registrar Marcaje
+url: '{{base_url}}?page=Asistencia'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Asistencia
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    tipo_doc: '{{asistencia_tipo_doc}}'
+    cedula_empleado: '{{asistencia_num_ci}}'
+    tipo_marcacion: ENTRADA
+    observacion: Marcaje API automatizado
+scripts:
+- type: afterResponse
+  code: "pm.test('Status code es 200 OK', function () {\n    pm.expect(pm.response.code).to.equal(200);\n});\npm.test('Registro\
+    \ de marcaje de asistencia exitoso', function () {\n    var jsonData = pm.response.json();\n    pm.expect(jsonData.resultado).to.equal(200);\n\
+    \    pm.expect(jsonData.icon).to.equal('success');\n    pm.expect(jsonData.mensaje).to.include('Asistencia registrada');\n\
+    });"
+- type: beforeRequest
+  code: 'var rawCi = pm.environment.get(''test_cedula_empleado'') || pm.collectionVariables.get(''test_cedula_empleado'')
+    || ''V-12345678'';
+
+    var parts = rawCi.split(''-'');
+
+    var tipoDoc = parts[0] ? parts[0] + ''-'' : ''V-'';
+
+    var numCi = parts[1] || ''12345678'';
+
+    pm.collectionVariables.set(''asistencia_tipo_doc'', tipoDoc);
+
+    pm.collectionVariables.set(''asistencia_num_ci'', numCi);'

@@ -1,0 +1,128 @@
+name: CI - UI & E2E Acceptance (Codeception + Chrome)
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+  pull_request:
+    branches:
+      - main
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      test_target:
+        description: 'Specific Cest file (e.g. ReservacionCest.php) or empty for full Acceptance suite'
+        required: false
+        default: ''
+
+concurrency:
+  group: ci-e2e-codeception-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e-acceptance:
+    name: Codeception Acceptance Suite (Headless Chrome)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mariadb-admin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo, pdo_mysql, gd, mbstring, zip, curl
+
+      - name: Install Apache2 & PHP Apache module for /SICGOV/public routing
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apache2 libapache2-mod-php php-mysql php-mbstring php-gd php-curl php-xml php-zip
+          sudo a2enmod rewrite
+          sudo chmod o+x /home /home/runner /home/runner/work "$(dirname "${{ github.workspace }}")" || true
+          sudo chmod -R a+rX "${{ github.workspace }}"
+          mkdir -p "${{ github.workspace }}/storage/backups" "${{ github.workspace }}/public/assets/img/uploads" "${{ github.workspace }}/public/assets/img/empleados"
+          sudo chmod -R a+rwX "${{ github.workspace }}/storage" "${{ github.workspace }}/public/assets/img"
+          sudo ln -sfn "${{ github.workspace }}" /var/www/html/SICGOV
+          cat << 'EOF' | sudo tee /etc/apache2/conf-available/sicgov.conf
+          ServerName localhost
+          <Directory /var/www/html/SICGOV/public>
+              Options Indexes FollowSymLinks
+              AllowOverride All
+              Require all granted
+          </Directory>
+          EOF
+          sudo a2enconf sicgov
+          sudo systemctl restart apache2
+
+      - name: Setup Google Chrome & ChromeDriver
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+          install-chromedriver: true
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Configure testing .env & populate DBs
+        run: |
+          cat << 'EOF' > .env
+          DB_HOST=127.0.0.1
+          DB_PORT=3306
+          DB_USER=root
+          DB_PASS=root
+          DB_NAME_SYSTEM=goobv-sistema-test
+          DB_NAME_USER=goobv-usuarios-test
+          APP_NAME="SICGOV"
+          APP_ENV=testing
+          APP_DEBUG=true
+          MARIA_URL=http://127.0.0.1:8090
+          EOF
+          php database/setup_test_db.php
+          php scripts/ci/verify-reports.php
+
+      - name: Start ChromeDriver on port 4444
+        run: |
+          mkdir -p tests/_output
+          nohup chromedriver --port=4444 --allowed-ips="" > tests/_output/chromedriver.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -sf http://127.0.0.1:4444/status > /dev/null; then
+              echo "ChromeDriver ready on port 4444"
+              break
+            fi
+            sleep 1
+          done
+
+      - name: Run Codeception Acceptance Suite
+        run: |
+          TARGET="Acceptance"
+          if [ -n "${{ inputs.test_target }}" ]; then
+            TARGET="Acceptance ${{ inputs.test_target }}"
+          fi
+          php vendor/bin/codecept run $TARGET --env ci --steps --html
+
+      - name: Collect Apache error log
+        if: always()
+        run: sudo cp /var/log/apache2/error.log tests/_output/apache-error.log 2>/dev/null || true
+
+      - name: Upload Codeception reports & debug screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: codeception-e2e-artifacts
+          path: tests/_output/

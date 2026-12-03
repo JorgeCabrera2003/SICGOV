@@ -1,0 +1,63 @@
+$kind: http-request
+description: Registra una empresa proveedora con validación fiscal.
+url: "{{base_url}}?page=Proveedor"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Proveedor
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    rif: J-309988776
+    nombre: Distribuidora Alimentos Gourmet C.A.
+    telefono: "02512345678"
+    correo: ventas@gourmetca.com
+    direccion: Zona Industrial I, Barquisimeto
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Proveedores - Registrar Proveedor - Responde con código HTTP esperado', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201, 302, 400, 403, 404]);
+      });
+      pm.test('Proveedores - Registrar Proveedor - Tiempo de respuesta menor a 2000 ms', function () {
+          pm.expect(pm.response.responseTime).to.be.below(2000);
+      });
+      pm.test('Proveedores - Registrar Proveedor - Contrato JSON válido o redirección', function () {
+          if (pm.response.headers.get('Content-Type') && pm.response.headers.get('Content-Type').includes('application/json')) {
+              var jsonData = pm.response.json();
+              pm.expect(jsonData).to.be.an('object');
+          }
+      });
+
+      // ============================================================
+      // RUTINA ATÓMICA DE LIMPIEZA DE BD EN POSTMAN (TEARDOWN)
+      // ============================================================
+      var jsonResp = {};
+      try { jsonResp = pm.response.json(); } catch(e) {}
+      var targetId = jsonResp.id || jsonResp.id_registro || 'J-12399999-0';
+      if (targetId) {
+          pm.sendRequest({
+              url: pm.environment.get('base_url') + '/?page=Proveedor',
+              method: 'POST',
+              header: {
+                  'X-Requested-With': 'XMLHttpRequest',
+                  'Content-Type': 'application/x-www-form-urlencoded',
+                  'Cookie': 'PHPSESSID=' + pm.environment.get('cookie_session')
+              },
+              body: {
+                  mode: 'urlencoded',
+                  urlencoded: [
+                      { key: 'peticion', value: 'eliminar' },
+                      { key: 'id', value: targetId }
+                  ]
+              }
+          }, function (err, res) {
+              if (!err) {
+                  console.log('[TEARDOWN ATÓMICO POSTMAN] Registro eliminado en Proveedor: ' + targetId);
+              }
+          });
+      }
+    language: text/javascript
+order: 13000

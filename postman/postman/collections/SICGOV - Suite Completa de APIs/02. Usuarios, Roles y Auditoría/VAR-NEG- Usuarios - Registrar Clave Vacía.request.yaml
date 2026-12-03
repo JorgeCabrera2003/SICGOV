@@ -1,0 +1,25 @@
+$kind: http-request
+name: "VAR-NEG: Usuarios - Registrar Clave Vacía"
+url: "{{base_url}}?page=Usuario"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+  Content-Type: application/x-www-form-urlencoded
+queryParams:
+  page: Usuario
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    cedula: V-11223344
+    username: sin_clave
+    clave: ""
+    id_rol: "3"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Validación de clave obligatoria", function () {
+          pm.expect(pm.response.code).to.be.oneOf([400, 422]);
+      });
+    language: text/javascript
+order: 15000

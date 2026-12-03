@@ -1,0 +1,28 @@
+$kind: http-request
+description: Evalúa la sanitización y validación de expresiones regulares ante inyección de scripts HTML.
+url: "{{base_url}}?page=Cliente"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Cliente
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    particle: V
+    ci: "99111222"
+    nombre: <script>alert('XSS_ATTACK')</script>
+    apellido: Pentester
+    telefono: "04121234567"
+    correo: xss@tester.com
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('SEC-04 - Stored XSS rechazado o saneado', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 400, 422]);
+          var txt = pm.response.text();
+          pm.expect(txt).to.not.include('<script>alert(');
+      });
+    language: text/javascript
+order: 4000

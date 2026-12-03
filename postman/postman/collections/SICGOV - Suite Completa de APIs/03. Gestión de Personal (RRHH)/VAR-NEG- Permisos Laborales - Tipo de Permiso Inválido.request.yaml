@@ -1,0 +1,23 @@
+$kind: http-request
+description: 'Endpoint automatizado VAR-NEG: Permisos Laborales - Tipo de Permiso Inválido'
+url: '{{base_url}}?page=PermisoLaboral'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: PermisoLaboral
+body:
+  type: urlencoded
+  content:
+    modulo: PermisoLaboral
+    peticion: registrar
+    cedula_empleado: V-70444533
+    id_tipo_permiso: INVALIDO
+    fecha_inicio: '2026-12-01'
+    fecha_fin: '2026-12-02'
+scripts:
+- type: afterResponse
+  code: "pm.test('VAR-NEG: Permisos Laborales - Tipo Inválido - Status HTTP esperado (400)', function () {\n    pm.expect(pm.response.code).to.be.oneOf([400]);\n\
+    });\npm.test('VAR-NEG: Permisos Laborales - Tipo Inválido - Respuesta JSON válida y < 5000 ms', function () {\n    pm.expect(pm.response.responseTime).to.be.below(5000);\n\
+    \    var ct = pm.response.headers.get('Content-Type') || '';\n    if (pm.response.code !== 204) {\n        var j = pm.response.json();\n\
+    \        pm.expect(j).to.be.an('object');\n    }\n});\npm.expect(pm.response.json().resultado).to.equal(400);"

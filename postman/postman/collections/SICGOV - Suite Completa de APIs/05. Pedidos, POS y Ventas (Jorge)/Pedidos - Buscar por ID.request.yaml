@@ -1,0 +1,27 @@
+$kind: http-request
+description: Devuelve datos del cliente, método de pago, mesa y desglose de productos.
+url: "{{base_url}}?page=Pedido"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Pedido
+body:
+  type: urlencoded
+  content:
+    peticion: buscar
+    id_pedido: "{{target_id_pedido}}"
+    action: buscar
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code es 200 OK', function () {
+          pm.expect(pm.response.code).to.equal(200);
+      });
+      pm.test('Retorna detalle del pedido seleccionado', function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData.success).to.be.true;
+          pm.expect(jsonData.data).to.be.an('object');
+      });
+    language: text/javascript
+order: 2000

@@ -1,0 +1,61 @@
+$kind: http-request
+description: Crea una nueva zona física en el restaurante.
+url: "{{base_url}}?page=Areas"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Areas
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    nombre: Terraza Lounge Exterior
+    descripcion: Zona al aire libre
+    capacidad_mesas: "10"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Áreas - Registrar Nueva Área - Responde con código HTTP esperado', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201, 302, 400, 403, 404]);
+      });
+      pm.test('Áreas - Registrar Nueva Área - Tiempo de respuesta menor a 2000 ms', function () {
+          pm.expect(pm.response.responseTime).to.be.below(2000);
+      });
+      pm.test('Áreas - Registrar Nueva Área - Contrato JSON válido o redirección', function () {
+          if (pm.response.headers.get('Content-Type') && pm.response.headers.get('Content-Type').includes('application/json')) {
+              var jsonData = pm.response.json();
+              pm.expect(jsonData).to.be.an('object');
+          }
+      });
+
+      // ============================================================
+      // RUTINA ATÓMICA DE LIMPIEZA DE BD EN POSTMAN (TEARDOWN)
+      // ============================================================
+      var jsonResp = {};
+      try { jsonResp = pm.response.json(); } catch(e) {}
+      var targetId = jsonResp.id || jsonResp.id_registro || 'AREA999';
+      if (targetId) {
+          pm.sendRequest({
+              url: pm.environment.get('base_url') + '/?page=Mesas',
+              method: 'POST',
+              header: {
+                  'X-Requested-With': 'XMLHttpRequest',
+                  'Content-Type': 'application/x-www-form-urlencoded',
+                  'Cookie': 'PHPSESSID=' + pm.environment.get('cookie_session')
+              },
+              body: {
+                  mode: 'urlencoded',
+                  urlencoded: [
+                      { key: 'peticion', value: 'eliminar_area' },
+                      { key: 'id', value: targetId }
+                  ]
+              }
+          }, function (err, res) {
+              if (!err) {
+                  console.log('[TEARDOWN ATÓMICO POSTMAN] Registro eliminado en Mesas: ' + targetId);
+              }
+          });
+      }
+    language: text/javascript
+order: 10000

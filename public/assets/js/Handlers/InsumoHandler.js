@@ -621,7 +621,9 @@ async function RenderPermisoBotones(modulo = "Insumo") {
     bool = true;
   }
 
-  if (permisos['insumo']['asociar'] != undefined && permisos['insumo']['asociar'] == 1) {
+  if ((permisos['insumo']['asociar'] != undefined && permisos['insumo']['asociar'] == 1) ||
+      (permisos['insumo']['suministrar'] != undefined && permisos['insumo']['suministrar'] == 1) ||
+      (permisos['insumo']['modificar'] != undefined && permisos['insumo']['modificar'] == 1)) {
     const itemAsociar = $('<li>');
     const linkAsociar = $('<a>')
       .addClass('dropdown-item btn-asociar text-info')

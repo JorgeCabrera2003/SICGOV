@@ -1,0 +1,20 @@
+$kind: http-request
+description: 'Endpoint automatizado VAR-NEG: Menú - Plato Nombre Vacío'
+url: '{{base_url}}?page=Menu'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Menu
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    nombre: ''
+    precio: '15.00'
+    id_categoria: '1'
+scripts:
+- type: afterResponse
+  code: "pm.test('Validación de nombre de producto obligatorio', function () {\n    pm.expect(pm.response.code).to.be.oneOf([200,\
+    \ 400]);\n    var json = pm.response.json();\n    pm.expect(json.estado === 0 || json.success === false || pm.response.text().includes('obligatorio')).to.be.true;\n\
+    });"

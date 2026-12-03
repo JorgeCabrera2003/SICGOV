@@ -1,0 +1,56 @@
+$kind: http-request
+url: "{{base_url}}?page=Usuario"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Usuario
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    cedula: V-00000000
+    username: cajero_test
+    clave: Cajero2026*
+    id_rol: "{{target_id_rol}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code es válido (200 OK o validación controlada 400/403/409)', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201, 400, 403, 409]);
+      });
+      pm.test('Respuesta estructurada de registro de usuario', function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData).to.have.any.keys('resultado', 'mensaje');
+      });
+
+      // ============================================================
+      // RUTINA ATÓMICA DE LIMPIEZA DE BD EN POSTMAN (TEARDOWN)
+      // ============================================================
+      var jsonResp = {};
+      try { jsonResp = pm.response.json(); } catch(e) {}
+      var targetId = jsonResp.id || jsonResp.id_registro || 'V-55998877';
+      if (targetId) {
+          pm.sendRequest({
+              url: pm.environment.get('base_url') + '/?page=Usuario',
+              method: 'POST',
+              header: {
+                  'X-Requested-With': 'XMLHttpRequest',
+                  'Content-Type': 'application/x-www-form-urlencoded',
+                  'Cookie': 'PHPSESSID=' + pm.environment.get('cookie_session')
+              },
+              body: {
+                  mode: 'urlencoded',
+                  urlencoded: [
+                      { key: 'peticion', value: 'eliminar' },
+                      { key: 'cedula', value: targetId }
+                  ]
+              }
+          }, function (err, res) {
+              if (!err) {
+                  console.log('[TEARDOWN ATÓMICO POSTMAN] Registro eliminado en Usuario: ' + targetId);
+              }
+          });
+      }
+    language: text/javascript
+order: 4000

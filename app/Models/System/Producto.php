@@ -105,7 +105,7 @@ class Producto
     public function ConsultarTodos(array $filtros = []): array
     {
         try {
-            $sql = "SELECT p.*, c.nombre_categoria AS nombre_categoria
+            $sql = "SELECT p.*, c.nombre_categoria AS nombre_categoria, c.nombre_categoria AS categoria_nombre, p.precio AS precio_producto
                     FROM producto p
                     LEFT JOIN categoria_producto c ON p.id_categoria = c.id_categoria
                     WHERE p.estatus = 1";
@@ -125,13 +125,15 @@ class Producto
 
             return [
                 'estado' => 1,
-                'response' => ['resultado' => 200, 'datos' => $datos]
+                'response' => ['resultado' => 200, 'datos' => $datos],
+                'HTTP_STATUS' => ['codigo' => 200, 'mensaje' => 'OK']
             ];
         } catch (\PDOException $e) {
             error_log("Error en ConsultarTodos (Producto): " . $e->getMessage());
             return [
                 'estado' => -1,
-                'response' => ['resultado' => 500, 'datos' => [], 'mensaje' => 'Error al consultar productos']
+                'response' => ['resultado' => 500, 'datos' => [], 'mensaje' => 'Error al consultar productos'],
+                'HTTP_STATUS' => ['codigo' => 500, 'mensaje' => 'Error interno del servidor']
             ];
         }
     }

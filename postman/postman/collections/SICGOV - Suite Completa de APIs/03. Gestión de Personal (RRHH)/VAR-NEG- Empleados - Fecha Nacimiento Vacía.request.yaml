@@ -1,0 +1,19 @@
+$kind: http-request
+description: 'Endpoint automatizado VAR-NEG: Empleados - Fecha Nacimiento Vacía'
+url: '{{base_url}}?page=Empleado'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Empleado
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    cedula: V-11223399
+    nombre: SinFecha
+    fecha_nacimiento: ''
+scripts:
+- type: afterResponse
+  code: "pm.test('Validación fecha nacimiento requerida', function () {\n    pm.expect(pm.response.code).to.be.oneOf([400,\
+    \ 422]);\n});"

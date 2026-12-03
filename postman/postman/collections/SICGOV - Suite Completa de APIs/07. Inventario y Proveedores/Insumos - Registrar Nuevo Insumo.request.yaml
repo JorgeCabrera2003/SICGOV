@@ -1,0 +1,64 @@
+$kind: http-request
+description: Registra una materia prima para recetas con umbrales de stock.
+url: "{{base_url}}?page=Insumo"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Insumo
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    nombre: Aceite de Oliva Extra Virgen
+    id_categoria: CATINS001
+    id_unidad: UNID001
+    stock_minimo: "5"
+    stock_maximo: "50"
+    stock_actual: "10"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Insumos - Registrar Nuevo Insumo - Responde con código HTTP esperado', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201, 302, 400, 403, 404]);
+      });
+      pm.test('Insumos - Registrar Nuevo Insumo - Tiempo de respuesta menor a 2000 ms', function () {
+          pm.expect(pm.response.responseTime).to.be.below(2000);
+      });
+      pm.test('Insumos - Registrar Nuevo Insumo - Contrato JSON válido o redirección', function () {
+          if (pm.response.headers.get('Content-Type') && pm.response.headers.get('Content-Type').includes('application/json')) {
+              var jsonData = pm.response.json();
+              pm.expect(jsonData).to.be.an('object');
+          }
+      });
+
+      // ============================================================
+      // RUTINA ATÓMICA DE LIMPIEZA DE BD EN POSTMAN (TEARDOWN)
+      // ============================================================
+      var jsonResp = {};
+      try { jsonResp = pm.response.json(); } catch(e) {}
+      var targetId = jsonResp.id || jsonResp.id_registro || 'insumo_id';
+      if (targetId) {
+          pm.sendRequest({
+              url: pm.environment.get('base_url') + '/?page=Insumo',
+              method: 'POST',
+              header: {
+                  'X-Requested-With': 'XMLHttpRequest',
+                  'Content-Type': 'application/x-www-form-urlencoded',
+                  'Cookie': 'PHPSESSID=' + pm.environment.get('cookie_session')
+              },
+              body: {
+                  mode: 'urlencoded',
+                  urlencoded: [
+                      { key: 'peticion', value: 'eliminar' },
+                      { key: 'id', value: targetId }
+                  ]
+              }
+          }, function (err, res) {
+              if (!err) {
+                  console.log('[TEARDOWN ATÓMICO POSTMAN] Registro eliminado en Insumo: ' + targetId);
+              }
+          });
+      }
+    language: text/javascript
+order: 5000

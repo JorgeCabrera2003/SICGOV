@@ -1,0 +1,26 @@
+$kind: http-request
+description: Obtiene la URL de la imagen del comprobante bancario/pago móvil.
+url: "{{base_url}}?page=Pedido"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Pedido
+body:
+  type: urlencoded
+  content:
+    peticion: obtener_comprobante
+    id_pedido: "{{target_id_pedido}}"
+    action: obtener_comprobante
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code es 200 OK', function () {
+          pm.expect(pm.response.code).to.equal(200);
+      });
+      pm.test('Comprobante de pago consultado correctamente', function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData).to.have.property('success');
+      });
+    language: text/javascript
+order: 4000

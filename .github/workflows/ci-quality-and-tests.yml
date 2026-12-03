@@ -1,0 +1,290 @@
+name: CI - Quality, Tests & Reports (SICGOV)
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+      - '*-dev'
+    paths-ignore:
+      - '**.docx'
+      - '**.md'
+  pull_request:
+    branches:
+      - main
+      - dev
+  workflow_dispatch:
+
+concurrency:
+  group: ci-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: PHP Syntax & Composer Validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo, pdo_mysql, gd, mbstring, zip
+          coverage: none
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.json', 'composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Validate composer.json & install dependencies
+        run: |
+          composer validate --no-check-publish
+          composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Run PHP syntax & JSON lint
+        run: php scripts/ci/lint.php
+
+  smoke-and-unit:
+    name: PHPUnit Smoke & Unit Suites
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mariadb-admin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo, pdo_mysql, gd, mbstring, zip
+          coverage: none
+
+      - name: Restore Composer cache
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.json', 'composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Ensure dependencies installed
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare testing .env & directories
+        run: |
+          mkdir -p logs storage/backups tests/_output
+          cat << 'EOF' > .env
+          DB_HOST=127.0.0.1
+          DB_PORT=3306
+          DB_USER=root
+          DB_PASS=root
+          DB_NAME_SYSTEM=goobv-sistema-test
+          DB_NAME_USER=goobv-usuarios-test
+          APP_NAME="SICGOV"
+          APP_ENV=testing
+          APP_DEBUG=true
+          MARIA_URL=http://127.0.0.1:8090
+          EOF
+          php database/setup_test_db.php
+
+      - name: Run Unit Test Suite
+        run: php vendor/bin/phpunit --testsuite Unit --testdox --log-junit tests/_output/unit-junit.xml
+
+      - name: Run Smoke Test Suite
+        run: php vendor/bin/phpunit --testsuite Smoke --testdox --log-junit tests/_output/smoke-junit.xml
+
+      - name: Publish Smoke & Unit summary
+        if: always()
+        run: |
+          php -r '
+          foreach (["unit-junit.xml", "smoke-junit.xml"] as $f) {
+            $p = "tests/_output/" . $f;
+            if (!file_exists($p)) continue;
+            $xml = @simplexml_load_file($p);
+            if (!$xml) continue;
+            foreach ($xml->xpath("//failure|//error") as $node) {
+              $tc = $node->xpath("..")[0];
+              $msg = $tc["classname"] . "::" . $tc["name"] . " -> " . str_replace(["\r","\n"], " ", trim((string)$node));
+              echo "::error::" . substr($msg, 0, 500) . "\n";
+            }
+          }
+          '
+
+      - name: Upload Smoke & Unit JUnit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phpunit-smoke-unit-reports
+          path: |
+            tests/_output/smoke-junit.xml
+            tests/_output/unit-junit.xml
+
+  integration:
+    name: PHPUnit Integration Suite (MariaDB 10.11)
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mariadb-admin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo, pdo_mysql, gd, mbstring, zip
+          coverage: none
+
+      - name: Restore Composer cache
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.json', 'composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Ensure dependencies installed
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Configure testing .env & directories
+        run: |
+          mkdir -p logs storage/backups tests/_output
+          cat << 'EOF' > .env
+          DB_HOST=127.0.0.1
+          DB_PORT=3306
+          DB_USER=root
+          DB_PASS=root
+          DB_NAME_SYSTEM=goobv-sistema-test
+          DB_NAME_USER=goobv-usuarios-test
+          APP_NAME="SICGOV"
+          APP_ENV=testing
+          APP_DEBUG=true
+          MARIA_URL=http://127.0.0.1:8090
+          EOF
+
+      - name: Provision test databases & seed base schema
+        run: php database/setup_test_db.php
+
+      - name: Run Integration Test Suite
+        run: php vendor/bin/phpunit --testsuite Integration --testdox --log-junit tests/_output/integration-junit.xml
+
+      - name: Publish Integration diagnostics
+        if: always()
+        run: |
+          php -r '
+          $p = "tests/_output/integration-junit.xml";
+          if (!file_exists($p)) exit(0);
+          $xml = @simplexml_load_file($p);
+          if (!$xml) exit(0);
+          foreach ($xml->xpath("//failure|//error") as $node) {
+            $tc = $node->xpath("..")[0];
+            $msg = $tc["classname"] . "::" . $tc["name"] . " -> " . str_replace(["\r","\n"], " ", trim((string)$node));
+            echo "::error::" . substr($msg, 0, 500) . "\n";
+          }
+          '
+
+      - name: Upload Integration JUnit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phpunit-integration-report
+          path: tests/_output/integration-junit.xml
+
+  seed-and-reports:
+    name: Rich Venezuela Seeding, KPIs & DomPDF Verification
+    needs: integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mariadb-admin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=12
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo, pdo_mysql, gd, mbstring, zip
+          coverage: none
+
+      - name: Restore Composer cache
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.json', 'composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Configure testing .env & directories
+        run: |
+          mkdir -p logs storage/backups tests/_output
+          cat << 'EOF' > .env
+          DB_HOST=127.0.0.1
+          DB_PORT=3306
+          DB_USER=root
+          DB_PASS=root
+          DB_NAME_SYSTEM=goobv-sistema-test
+          DB_NAME_USER=goobv-usuarios-test
+          APP_NAME="SICGOV"
+          APP_ENV=testing
+          APP_DEBUG=true
+          MARIA_URL=http://127.0.0.1:8090
+          EOF
+
+      - name: Setup DBs, load VenezuelaRichDataSeeder & verify Estadistica + DomPDF
+        run: |
+          php database/setup_test_db.php
+          php scripts/ci/verify-reports.php
+
+  ci-gate:
+    name: CI Quality Gate
+    needs: [lint, smoke-and-unit, integration, seed-and-reports]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All CI checks passed
+        run: echo "SICGOV CI Quality Gate succeeded (Lint + Smoke + Unit + Integration + Seeding + DomPDF)."

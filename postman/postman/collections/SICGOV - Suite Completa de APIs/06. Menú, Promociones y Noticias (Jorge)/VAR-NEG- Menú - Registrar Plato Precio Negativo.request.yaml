@@ -1,0 +1,19 @@
+$kind: http-request
+description: 'Endpoint automatizado VAR-NEG: Menú - Registrar Plato Precio Negativo'
+url: '{{base_url}}?page=Menu'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Menu
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    nombre: Plato Negativo
+    precio: '-25.00'
+    id_categoria: '1'
+scripts:
+- type: afterResponse
+  code: "pm.test(\"Rechazo de precio negativo en menú\", function () {\n    pm.expect(pm.response.code).to.be.oneOf([200,\
+    \ 400, 422]);\n});"

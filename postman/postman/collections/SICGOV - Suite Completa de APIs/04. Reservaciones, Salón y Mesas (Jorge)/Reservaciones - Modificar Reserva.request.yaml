@@ -1,0 +1,42 @@
+$kind: http-request
+url: "{{base_url}}?page=Reservacion"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Reservacion
+body:
+  type: urlencoded
+  content:
+    peticion: modificar
+    id_reservacion: "{{target_id_reserva}}"
+    cedula_cliente: V-12345678
+    fecha: "{{fecha_mod_reserva}}"
+    hora: "19:00"
+    hora_fin: "21:00"
+    cantidad_personas: "3"
+    estado: CONFIRMADA
+scripts:
+  - type: beforeRequest
+    code: |-
+      var targetId = pm.collectionVariables.get('test_id_reservacion') || 'RESV20261025140000001';
+      pm.variables.set('target_id_reserva', targetId);
+      var dia = new Date();
+      dia.setDate(dia.getDate() + 4);
+      var yyyy = dia.getFullYear();
+      var mm = String(dia.getMonth() + 1).padStart(2, '0');
+      var dd = String(dia.getDate()).padStart(2, '0');
+      pm.variables.set('fecha_mod_reserva', yyyy + '-' + mm + '-' + dd);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Status code es 200 OK", function () {
+          pm.response.to.have.status(200);
+      });
+      pm.test("Modificación de reservación procesada", function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData).to.be.an('object');
+          pm.expect(jsonData).to.have.any.keys('resultado', 'estado', 'mensaje');
+      });
+    language: text/javascript
+order: 4000

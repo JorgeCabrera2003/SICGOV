@@ -1,0 +1,32 @@
+$kind: http-request
+name: Pedidos - Anular / Cancelar Pedido
+description: Anula un pedido liberando la mesa asociada.
+url: "{{base_url}}?page=Pedido"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Pedido
+body:
+  type: urlencoded
+  content:
+    peticion: anular
+    id_pedido: PEDI9999
+    motivo: Cancelación solicitada por comensal
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Pedidos - Anular / Cancelar Pedido - Responde con código HTTP esperado', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201, 302, 400, 403, 404]);
+      });
+      pm.test('Pedidos - Anular / Cancelar Pedido - Tiempo de respuesta menor a 2000 ms', function () {
+          pm.expect(pm.response.responseTime).to.be.below(2000);
+      });
+      pm.test('Pedidos - Anular / Cancelar Pedido - Contrato JSON válido o redirección', function () {
+          if (pm.response.headers.get('Content-Type') && pm.response.headers.get('Content-Type').includes('application/json')) {
+              var jsonData = pm.response.json();
+              pm.expect(jsonData).to.be.an('object');
+          }
+      });
+    language: text/javascript
+order: 11000

@@ -1,0 +1,37 @@
+$kind: http-request
+description: Endpoint automatizado Promociones - Registrar Nueva Promoción
+url: '{{base_url}}?page=Promocion'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Promocion
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    nombre: '{{promo_nueva_nombre}}'
+    tipo_descuento: PORCENTAJE
+    valor_descuento: '20'
+    descripcion: Descuento especial de prueba automatizada
+    fecha_inicio: '{{promo_start_date}}'
+    fecha_fin: '{{promo_end_date}}'
+    hora_inicio: '12:00'
+    hora_fin: '22:00'
+    id_producto: PROD202606111134584244
+scripts:
+- type: beforeRequest
+  code: 'var now = new Date();
+
+    pm.collectionVariables.set(''promo_nueva_nombre'', ''Promo API '' + Date.now());
+
+    pm.collectionVariables.set(''promo_start_date'', now.toISOString().split(''T'')[0]);
+
+    pm.collectionVariables.set(''promo_end_date'', new Date(now.getTime() + 15*86400000).toISOString().split(''T'')[0]);'
+- type: afterResponse
+  code: "pm.test('Promociones - Registrar Nueva Promoción - Status HTTP esperado (200, 201)', function () {\n    pm.expect(pm.response.code).to.be.oneOf([200,\
+    \ 201]);\n});\npm.test('Promociones - Registrar Nueva Promoción - Respuesta JSON válida y < 5000 ms', function () {\n\
+    \    pm.expect(pm.response.responseTime).to.be.below(5000);\n    var ct = pm.response.headers.get('Content-Type') || '';\n\
+    \    if (pm.response.code !== 204) {\n        var j = pm.response.json();\n        pm.expect(j).to.be.an('object');\n\
+    \    }\n});\nvar j = pm.response.json();\npm.expect(j.resultado).to.be.oneOf([200, 201]);\nif (j.id_promocion) { pm.environment.set('target_id_promocion',\
+    \ j.id_promocion); pm.collectionVariables.set('target_id_promocion', j.id_promocion); }"

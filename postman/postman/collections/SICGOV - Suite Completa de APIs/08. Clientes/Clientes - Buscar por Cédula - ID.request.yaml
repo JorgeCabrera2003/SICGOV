@@ -1,0 +1,31 @@
+$kind: http-request
+name: Clientes - Buscar por Cédula / ID
+description: Consulta el expediente del cliente por su identificador.
+url: "{{base_url}}?page=Cliente"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Cliente
+body:
+  type: urlencoded
+  content:
+    peticion: buscar
+    id: V-18999888
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Clientes - Buscar por Cédula / ID - Responde con código HTTP esperado', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 201, 302, 400, 403, 404]);
+      });
+      pm.test('Clientes - Buscar por Cédula / ID - Tiempo de respuesta menor a 2000 ms', function () {
+          pm.expect(pm.response.responseTime).to.be.below(2000);
+      });
+      pm.test('Clientes - Buscar por Cédula / ID - Contrato JSON válido o redirección', function () {
+          if (pm.response.headers.get('Content-Type') && pm.response.headers.get('Content-Type').includes('application/json')) {
+              var jsonData = pm.response.json();
+              pm.expect(jsonData).to.be.an('object');
+          }
+      });
+    language: text/javascript
+order: 6000

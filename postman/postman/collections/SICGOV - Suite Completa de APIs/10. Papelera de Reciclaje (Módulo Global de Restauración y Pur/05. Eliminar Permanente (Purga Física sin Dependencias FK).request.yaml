@@ -1,0 +1,26 @@
+$kind: http-request
+url: "{{base_url}}?page=Papelera"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Papelera
+body:
+  type: urlencoded
+  content:
+    peticion: eliminar_permanente
+    modulo: NOTICIAS
+    id: NOTI_TEMP_PURGA
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code es 200 OK', function () {
+          pm.expect(pm.response.code).to.equal(200);
+      });
+      pm.test('Registro purgado de la base de datos', function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData.resultado).to.equal(200);
+          pm.expect(jsonData.mensaje).to.include('permanentemente');
+      });
+    language: text/javascript
+order: 5000

@@ -70,8 +70,8 @@ class UsuarioIntegrationTest extends TestCase
         self::$dbBusiness->exec("INSERT INTO persona (cedula, documento, nombre, apellido, fecha_nacimiento, telefono, correo, direccion, sexo)
             VALUES ('{$this->cedulaTest}', 'V', 'Usuario', 'Integracion', '1990-01-01', '04141234567', '{$this->correoTest}', 'Calle Test', 'M')
             ON DUPLICATE KEY UPDATE correo = '{$this->correoTest}'");
-        self::$dbBusiness->exec("INSERT INTO empleado (cedula, id_cargo, estatus)
-            VALUES ('{$this->cedulaTest}', '{$this->idCargoTest}', 1)
+        self::$dbBusiness->exec("INSERT INTO empleado (cedula, id_cargo, fecha_ingreso, estatus)
+            VALUES ('{$this->cedulaTest}', '{$this->idCargoTest}', '2026-01-15', 1)
             ON DUPLICATE KEY UPDATE estatus = 1");
 
         $this->usuarioModel->setCedula($this->cedulaTest);

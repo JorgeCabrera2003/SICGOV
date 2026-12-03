@@ -1,0 +1,24 @@
+$kind: http-request
+description: Endpoint automatizado Turnos - Modificar Turno
+url: '{{base_url}}?page=Turno'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Turno
+body:
+  type: urlencoded
+  content:
+    modulo: Turno
+    peticion: modificar
+    id_turno: '{{target_id_turno}}'
+    nombre: '{{turno_test_nombre}} Edit'
+    hora_inicio: '18:30'
+    hora_fin: '23:30'
+    minuto_tolerancia: '10'
+scripts:
+- type: afterResponse
+  code: "pm.test('Turnos - Modificar Turno - Status HTTP esperado (200)', function () {\n    pm.expect(pm.response.code).to.be.oneOf([200]);\n\
+    });\npm.test('Turnos - Modificar Turno - Respuesta JSON válida y < 5000 ms', function () {\n    pm.expect(pm.response.responseTime).to.be.below(5000);\n\
+    \    var ct = pm.response.headers.get('Content-Type') || '';\n    if (pm.response.code !== 204) {\n        var j = pm.response.json();\n\
+    \        pm.expect(j).to.be.an('object');\n    }\n});\npm.expect(pm.response.json().resultado).to.equal(200);"

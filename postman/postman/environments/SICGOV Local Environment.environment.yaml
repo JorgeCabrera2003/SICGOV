@@ -10,3 +10,5 @@ values:
     value: V-12345678
   - key: cookie_session
     value: ''
+  - key: target_id_pedido
+    value: ''

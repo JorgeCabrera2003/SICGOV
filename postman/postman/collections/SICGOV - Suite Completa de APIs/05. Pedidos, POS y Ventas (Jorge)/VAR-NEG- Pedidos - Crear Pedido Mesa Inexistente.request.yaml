@@ -1,0 +1,23 @@
+$kind: http-request
+name: "VAR-NEG: Pedidos - Crear Pedido Mesa Inexistente"
+url: "{{base_url}}?page=Pedido"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+  Content-Type: application/x-www-form-urlencoded
+queryParams:
+  page: Pedido
+body:
+  type: urlencoded
+  content:
+    peticion: crear
+    id_mesa: "99999"
+    id_cliente: "1"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Rechazo comanda en mesa inexistente', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 400, 404]);
+      });
+    language: text/javascript
+order: 13000

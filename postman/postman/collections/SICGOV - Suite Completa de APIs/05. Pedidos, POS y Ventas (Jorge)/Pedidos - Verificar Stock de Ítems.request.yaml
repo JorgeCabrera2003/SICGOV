@@ -1,0 +1,26 @@
+$kind: http-request
+url: "{{base_url}}?page=Pedido"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Pedido
+body:
+  type: urlencoded
+  content:
+    peticion: verificar_stock
+    action: verificar_stock
+    id_producto: PROD-000120260611
+    cantidad: "1"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code es 200 OK', function () {
+          pm.expect(pm.response.code).to.equal(200);
+      });
+      pm.test('Verificación de stock procesada con respuesta válida', function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData).to.have.property('success');
+      });
+    language: text/javascript
+order: 5000

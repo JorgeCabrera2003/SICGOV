@@ -1,0 +1,17 @@
+$kind: http-request
+description: Endpoint automatizado Permisos Laborales - Consultar
+url: '{{base_url}}?page=PermisoLaboral'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: PermisoLaboral
+body:
+  type: urlencoded
+  content:
+    peticion: consultar
+scripts:
+- type: afterResponse
+  code: "pm.test('Status code es 200 OK', function () {\n    pm.expect(pm.response.code).to.equal(200);\n});\npm.test('Retorna\
+    \ solicitudes de permisos laborales', function () {\n    var jsonData = pm.response.json();\n    pm.expect(jsonData.resultado).to.equal(200);\n\
+    \    pm.expect(Array.isArray(jsonData.datos)).to.be.true;\n});"

@@ -1,0 +1,40 @@
+$kind: http-request
+description: "Valida reglas de negocio: fechas pasadas, solapamiento de horarios y capacidad de comensales."
+url: "{{base_url}}?page=Reservacion"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Reservacion
+body:
+  type: urlencoded
+  content:
+    peticion: validar
+    fecha: "{{fecha_validacion_reserva}}"
+    hora: "19:00"
+    hora_fin: "21:00"
+    cantidad_personas: "4"
+    id_mesa: ""
+    cedula_cliente: V-12345678
+scripts:
+  - type: beforeRequest
+    code: |-
+      var manana = new Date();
+      manana.setDate(manana.getDate() + 2);
+      var yyyy = manana.getFullYear();
+      var mm = String(manana.getMonth() + 1).padStart(2, '0');
+      var dd = String(manana.getDate()).padStart(2, '0');
+      pm.variables.set('fecha_validacion_reserva', yyyy + '-' + mm + '-' + dd);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Status code es 200 OK", function () {
+          pm.response.to.have.status(200);
+      });
+      pm.test("Validación de disponibilidad y capacidad procesada", function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData).to.be.an('object');
+          pm.expect(jsonData).to.have.any.keys('resultado', 'estado', 'bool', 'mensaje');
+      });
+    language: text/javascript
+order: 2000

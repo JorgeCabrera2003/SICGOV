@@ -36,8 +36,10 @@ class HelperTest extends TestCase
     #[Test]
     public function testFixPath(): void
     {
-        $path = Helper::fixPath('app/Controllers/LoginController.php');
-        $this->assertStringNotContainsString('/', $path);
+        $path = Helper::fixPath('app/Controllers\\LoginController.php');
+        $otherSeparator = DS === '/' ? '\\' : '/';
+        $this->assertStringNotContainsString($otherSeparator, $path);
         $this->assertStringContainsString(DS, $path);
+        $this->assertSame('app' . DS . 'Controllers' . DS . 'LoginController.php', $path);
     }
 }

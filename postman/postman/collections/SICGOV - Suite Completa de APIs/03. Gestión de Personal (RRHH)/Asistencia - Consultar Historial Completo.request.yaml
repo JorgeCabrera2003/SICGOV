@@ -1,0 +1,18 @@
+$kind: http-request
+description: Endpoint automatizado Asistencia - Consultar Historial Completo
+url: '{{base_url}}?page=Asistencia'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Asistencia
+body:
+  type: urlencoded
+  content:
+    peticion: consultar
+scripts:
+- type: afterResponse
+  code: "pm.test('Asistencia - Consultar Historial - Status HTTP esperado (200)', function () {\n    pm.expect(pm.response.code).to.be.oneOf([200]);\n\
+    });\npm.test('Asistencia - Consultar Historial - Respuesta JSON válida y < 5000 ms', function () {\n    pm.expect(pm.response.responseTime).to.be.below(5000);\n\
+    \    var ct = pm.response.headers.get('Content-Type') || '';\n    if (pm.response.code !== 204) {\n        var j = pm.response.json();\n\
+    \        pm.expect(j).to.be.an('object');\n    }\n});\npm.expect(pm.response.json().datos).to.be.an('array');"

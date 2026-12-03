@@ -1,0 +1,30 @@
+$kind: http-request
+description: Endpoint automatizado Cargos - Registrar Nuevo Cargo
+url: '{{base_url}}?page=Cargo'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Cargo
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    nombre: Sous Chef Ejecutivo
+    sueldo_base: '420.00'
+scripts:
+- type: afterResponse
+  code: "pm.test('Cargos - Registrar Nuevo Cargo - Responde con código HTTP esperado', function () {\n    pm.expect(pm.response.code).to.be.oneOf([200,\
+    \ 201, 302, 400, 403, 404]);\n});\npm.test('Cargos - Registrar Nuevo Cargo - Tiempo de respuesta menor a 2000 ms', function\
+    \ () {\n    pm.expect(pm.response.responseTime).to.be.below(2000);\n});\npm.test('Cargos - Registrar Nuevo Cargo - Contrato\
+    \ JSON válido o redirección', function () {\n    if (pm.response.headers.get('Content-Type') && pm.response.headers.get('Content-Type').includes('application/json'))\
+    \ {\n        var jsonData = pm.response.json();\n        pm.expect(jsonData).to.be.an('object');\n    }\n});\n\n// ============================================================\n\
+    // RUTINA ATÓMICA DE LIMPIEZA DE BD EN POSTMAN (TEARDOWN)\n// ============================================================\n\
+    var jsonResp = {};\ntry { jsonResp = pm.response.json(); } catch(e) {}\nvar targetId = jsonResp.id || jsonResp.id_registro\
+    \ || 'CARG999';\nif (targetId) {\n    pm.sendRequest({\n        url: pm.environment.get('base_url') + '/?page=Cargo',\n\
+    \        method: 'POST',\n        header: {\n            'X-Requested-With': 'XMLHttpRequest',\n            'Content-Type':\
+    \ 'application/x-www-form-urlencoded',\n            'Cookie': 'PHPSESSID=' + pm.environment.get('cookie_session')\n  \
+    \      },\n        body: {\n            mode: 'urlencoded',\n            urlencoded: [\n                { key: 'peticion',\
+    \ value: 'eliminar' },\n                { key: 'id', value: targetId }\n            ]\n        }\n    }, function (err,\
+    \ res) {\n        if (!err) {\n            console.log('[TEARDOWN ATÓMICO POSTMAN] Registro eliminado en Cargo: ' + targetId);\n\
+    \        }\n    });\n}"

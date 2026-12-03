@@ -1,0 +1,26 @@
+$kind: http-request
+description: Endpoint automatizado Noticias - Modificar Noticia
+url: '{{base_url}}?page=Noticia'
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Noticia
+body:
+  type: urlencoded
+  content:
+    peticion: modificar
+    id_noticia: '{{target_id_noticia}}'
+    titulo: Terraza VIP Abierta al Público
+    subtitulo: Reservaciones disponibles
+    contenido: Horarios extendidos los fines de semana.
+    tipo: INFO
+scripts:
+- type: beforeRequest
+  code: 'var targetId = pm.collectionVariables.get(''test_id_noticia'') || ''NOTC20261022120000001'';
+
+    pm.variables.set(''target_id_noticia'', targetId);'
+- type: afterResponse
+  code: "pm.test(\"Status code es 200 OK\", function () {\n    pm.response.to.have.status(200);\n});\npm.test(\"Modificación\
+    \ de noticia procesada\", function () {\n    var jsonData = pm.response.json();\n    pm.expect(jsonData).to.be.an('object');\n\
+    \    pm.expect(jsonData).to.have.any.keys('resultado', 'estado', 'mensaje');\n});"

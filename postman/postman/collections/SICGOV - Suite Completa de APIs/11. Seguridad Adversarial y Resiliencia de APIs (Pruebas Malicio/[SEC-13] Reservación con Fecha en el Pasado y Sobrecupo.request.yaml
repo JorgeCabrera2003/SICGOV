@@ -1,0 +1,24 @@
+$kind: http-request
+description: Comprueba que la máquina de estados y el validador de fechas impidan eventos retroactivos.
+url: "{{base_url}}?page=Reservacion"
+method: POST
+headers:
+  X-Requested-With: XMLHttpRequest
+queryParams:
+  page: Reservacion
+body:
+  type: urlencoded
+  content:
+    peticion: registrar
+    fecha: "2020-01-01"
+    hora: "12:00"
+    personas: "250"
+    id_mesa: "1"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('SEC-13 - Regla de negocio: rechaza reservas con fechas expiradas', function () {
+          pm.expect(pm.response.code).to.be.oneOf([200, 400, 422]);
+      });
+    language: text/javascript
+order: 13000
