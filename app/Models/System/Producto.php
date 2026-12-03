@@ -86,36 +86,6 @@ class Producto
         }
     }
 
-    /**
-     * Consulta todos los productos activos con su categoría para reportes y listados.
-     */
-    public function ConsultarTodos(): array
-    {
-        try {
-            $sql = "SELECT p.*, c.nombre_categoria, c.nombre_categoria AS categoria_nombre, p.precio AS precio_producto
-                    FROM producto p
-                    LEFT JOIN categoria_producto c ON p.id_categoria = c.id_categoria
-                    WHERE p.estatus = 1
-                    ORDER BY c.nombre_categoria ASC, p.nombre_producto ASC";
-            $stmt = $this->db->prepare($sql);
-            $stmt->execute();
-            $datos = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-            return [
-                'estado' => 1,
-                'response' => ['resultado' => 200, 'datos' => $datos],
-                'HTTP_STATUS' => ['codigo' => 200, 'mensaje' => 'OK']
-            ];
-        } catch (\PDOException $e) {
-            error_log("Error en Producto::ConsultarTodos: " . $e->getMessage());
-            return [
-                'estado' => -1,
-                'response' => ['resultado' => 500, 'mensaje' => 'Error al consultar productos', 'datos' => []],
-                'HTTP_STATUS' => ['codigo' => 500, 'mensaje' => 'Error interno del servidor']
-            ];
-        }
-    }
-
     private function listarProductos()
     {
         $sql = "SELECT p.*, c.nombre_categoria as categoria_nombre 
@@ -127,6 +97,45 @@ class Producto
         $stmt = $this->db->prepare($sql);
         $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Consulta todos los productos activos para reportes, con filtro opcional por rango de fechas.
+     */
+    public function ConsultarTodos(array $filtros = []): array
+    {
+        try {
+            $sql = "SELECT p.*, c.nombre_categoria AS nombre_categoria, c.nombre_categoria AS categoria_nombre, p.precio AS precio_producto
+                    FROM producto p
+                    LEFT JOIN categoria_producto c ON p.id_categoria = c.id_categoria
+                    WHERE p.estatus = 1";
+            $params = [];
+
+            if (!empty($filtros['desde']) && !empty($filtros['hasta'])) {
+                $sql .= " AND DATE(p.fecha_creacion) BETWEEN :desde AND :hasta";
+                $params[':desde'] = $filtros['desde'];
+                $params[':hasta'] = $filtros['hasta'];
+            }
+
+            $sql .= " ORDER BY p.id_producto DESC";
+
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute($params);
+            $datos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            return [
+                'estado' => 1,
+                'response' => ['resultado' => 200, 'datos' => $datos],
+                'HTTP_STATUS' => ['codigo' => 200, 'mensaje' => 'OK']
+            ];
+        } catch (\PDOException $e) {
+            error_log("Error en ConsultarTodos (Producto): " . $e->getMessage());
+            return [
+                'estado' => -1,
+                'response' => ['resultado' => 500, 'datos' => [], 'mensaje' => 'Error al consultar productos'],
+                'HTTP_STATUS' => ['codigo' => 500, 'mensaje' => 'Error interno del servidor']
+            ];
+        }
     }
 
     private function listarCategorias()

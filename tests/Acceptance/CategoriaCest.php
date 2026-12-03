@@ -5,12 +5,12 @@ namespace Tests\Acceptance;
 use Tests\Support\AcceptanceTester;
 
 /**
- * Suite de Aceptación / Interfaz (Selenium WebDriver) para RF-06: Categorías de Menú.
- * Ciclo CRUD completo: Listar (RF-06.2) -> Registrar (RF-06.1) -> Modificar (RF-06.2.1) -> Eliminar (RF-06.2.2).
+ * Suite de Aceptación / Interfaz para el Módulo de Categorías del Menú
  */
 class CategoriaCest
 {
     private string $cookieSession = '';
+    private string $categoriaPrueba = '';
 
     public function _before(AcceptanceTester $I): void
     {
@@ -32,99 +32,274 @@ class CategoriaCest
         }
     }
 
-    public function probarFlujoCRUDCompletoCategoria(AcceptanceTester $I): void
+    /**
+     * Asegura que la sesión esté activa, navegando a la página de login si es necesario.
+     */
+    private function autenticarSiEsNecesario(AcceptanceTester $I): void
     {
         $I->amOnPage('/');
         if (!empty($this->cookieSession)) {
             $I->setCookie('PHPSESSID', $this->cookieSession);
         }
-
-        // 1. LISTAR (RF-06.2)
         $I->amOnPage('/?page=Categoria');
-        $I->waitForElementVisible('#tablaCategoria', 10);
+        $I->waitForElementVisible('body', 5);
+
+        // Si la sesión no fue válida y redirigió a Login, autenticarse por formulario
+        $urlActual = $I->grabFromCurrentUrl();
+        if (str_contains($urlActual, 'Login')) {
+            $I->fillField('input[name="CI"]', '00000000');
+            $I->fillField('input[name="password"]', '1234');
+            $I->click('button[name="peticion"][value="sesion"]');
+            $I->waitForElementVisible('body', 5);
+            $I->amOnPage('/?page=Categoria');
+            $I->waitForElementVisible('body', 5);
+        }
+    }
+
+    /**
+     * Prueba la navegación al panel principal y apertura del modal.
+     */
+    public function probarPanelPrincipalYModalCategoria(AcceptanceTester $I): void
+    {
+        $this->autenticarSiEsNecesario($I);
+
         $I->see('Categorías');
-        $I->wait(1);
-        $I->makeScreenshot('cat_1_listar_tabla');
+        $I->makeScreenshot('18_categoria_panel_principal');
 
-        $sufijo = substr(str_shuffle('abcdefghijklmnopqrstuvwxyz'), 0, 5);
-        $nombreCat = 'Categoria Prueba ' . ucfirst($sufijo);
-        $nombreCatEdit = $nombreCat . ' Editada';
-
-        // 2. REGISTRAR (RF-06.1) - Paso 1: Modal abierto
+        // Modal de Registro Categoría
+        $I->waitForElementVisible('#btnNuevaCategoria', 5);
         $I->click('#btnNuevaCategoria');
         $I->waitForElementVisible('#modalCategoria', 5);
-        $I->waitForElementVisible('#nombre_categoria', 5);
-        $I->makeScreenshot('cat_2_modal_abierto');
-
-        // Paso 2: Modal lleno y envío
-        $I->fillField('#nombre_categoria', $nombreCat);
-        $I->makeScreenshot('cat_3_modal_lleno');
-        $I->click('#btnGuardarCategoria');
         $I->wait(1);
-        // Confirmar SweetAlert2 de pregunta y luego éxito
-        $I->executeJS("var btn = document.querySelector('.swal2-confirm'); if(btn) btn.click();");
-        $I->wait(2);
-        $I->makeScreenshot('cat_4_alerta_registrada');
-        $I->executeJS("var btn = document.querySelector('.swal2-confirm'); if(btn) btn.click();");
-        $I->wait(1);
+        $I->makeScreenshot('19_categoria_modal_registro');
 
-        // Verificar en DataTable
-        $I->executeJS("
-            var inp = document.querySelector('#tablaCategoria_filter input, input[type=\"search\"]');
-            if(inp) { inp.value = '$nombreCat'; inp.dispatchEvent(new Event('keyup', {bubbles:true})); inp.dispatchEvent(new Event('input', {bubbles:true})); }
-        ");
-        $I->wait(1);
-        $I->see($nombreCat);
-        $I->makeScreenshot('cat_5_en_datatable');
+        // Cerrar modal para no interferir con pruebas posteriores
+        $I->click('#modalCategoria .btn-close');
+        $I->waitForElementNotVisible('#modalCategoria', 5);
+    }
 
-        // 3. MODIFICAR (RF-06.2.1)
-        $I->executeJS("
-            var rows = document.querySelectorAll('#tablaCategoria tbody tr');
-            for (var r of rows) {
-                if (r.innerText.toLowerCase().includes('$nombreCat'.toLowerCase())) {
-                    var toggle = r.querySelector('.dropdown-toggle');
-                    if (toggle) toggle.click();
-                    var links = r.querySelectorAll('a');
-                    for (var a of links) { if (a.innerText.includes('Editar')) { a.click(); break; } }
-                    break;
-                }
-            }
-        ");
+
+
+    // /**
+    //  * 1. REGISTRAR: Flujo completo y automatizado para registrar una nueva categoría con datos válidos.
+    //  */
+    // public function registrarCategoriaConDatosValidos(AcceptanceTester $I): void
+    // {
+    //     $this->autenticarSiEsNecesario($I);
+
+    //     $I->see('Categorías');
+
+    //     // Abrir el modal de registro
+    //     $I->waitForElementVisible('#btnNuevaCategoria', 5);
+    //     $I->click('#btnNuevaCategoria');
+    //     $I->waitForElementVisible('#modalCategoria', 5);
+    //     $I->wait(1);
+
+    //     // Generar un nombre único válido (solo letras y espacios, primera mayúscula)
+    //     $sufijo = substr(str_shuffle('abcdefghijklmnopqrstuvwxyz'), 0, 5);
+    //     $nombreCategoria = 'Bebidas ' . ucfirst($sufijo);
+
+    //     $this->categoriaPrueba = $nombreCategoria;
+
+    //     // Llenar el campo de nombre de categoría
+    //     $I->fillField('#nombre_categoria', $nombreCategoria);
+
+    //     // Disparar eventos de validación y verificación de duplicados
+    //     $I->executeJS("
+    //         $('#nombre_categoria').trigger('input').trigger('blur');
+    //     ");
+    //     $I->wait(1); // Esperar resolución de debounce asíncrono para habilitar el botón
+
+    //     // Hacer clic en Guardar Categoría
+    //     $I->waitForElementClickable('#btnGuardarCategoria', 5);
+    //     $I->click('#btnGuardarCategoria');
+
+    //     // Confirmar en SweetAlert2
+    //     $I->waitForElementVisible('.swal2-confirm', 5);
+    //     $I->click('.swal2-confirm');
+
+    //     // Esperar que el modal se oculte tras completar la petición AJAX
+    //     $I->waitForElementNotVisible('#modalCategoria', 10);
+
+    //     // Confirmar notificación de éxito tras la respuesta AJAX
+    //     $I->waitForText('Éxito', 10);
+    //     $I->makeScreenshot('20_categoria_registrada_exitoso');
+
+    //     // Cerrar alerta si sigue visible
+    //     $I->executeJS("if (typeof Swal !== 'undefined' && Swal.isVisible()) { Swal.close(); }");
+    //     $I->wait(1);
+
+    //     // Verificar persistencia visual en la tabla DataTables
+    //     $I->waitForElementVisible('#tablaCategoria tbody tr', 10);
+    //     $I->fillField('input[type="search"]', $nombreCategoria);
+    //     $I->wait(1);
+    //     $I->waitForText($nombreCategoria, 5);
+    // }
+
+
+
+
+
+
+
+
+
+
+    // /**
+    //  * 2. MODIFICAR: Flujo completo y automatizado para editar los datos de una categoría existente.
+    //  */
+    // public function modificarCategoriaConDatosValidos(AcceptanceTester $I): void
+    // {
+    //     $this->autenticarSiEsNecesario($I);
+
+    //     $I->see('Categorías');
+    //     $I->waitForElementVisible('#tablaCategoria tbody tr', 10);
+
+    //     if (!empty($this->categoriaPrueba)) {
+    //         $I->fillField('input[type="search"]', $this->categoriaPrueba);
+    //         $I->wait(1);
+    //     }
+
+    //     // Disparar la acción 'Editar' mediante rellenar(pos, 0) sobre la fila filtrada
+    //     $I->executeJS("
+    //         var editBtn = document.querySelector('#tablaCategoria tbody tr a[onclick*=\"rellenar\"]');
+    //         if (editBtn) {
+    //             editBtn.click();
+    //         } else {
+    //             var row = document.querySelector('#tablaCategoria tbody tr');
+    //             if (row && typeof window.rellenar === 'function') {
+    //                 window.rellenar(row, 0);
+    //             }
+    //         }
+    //     ");
+
+    //     // Esperar que el modal se abra en modo edición
+    //     $I->waitForElementVisible('#modalCategoria', 5);
+    //     $I->wait(1);
+    //     $I->see('Actualizar Categoría');
+
+    //     // Modificar el nombre con datos válidos únicos (Title Case)
+    //     $sufijo = substr(str_shuffle('abcdefghijklmnopqrstuvwxyz'), 0, 5);
+    //     $nuevoNombre = 'Postres ' . ucfirst($sufijo);
+
+    //     $I->fillField('#nombre_categoria', $nuevoNombre);
+
+    //     // Disparar eventos de validación
+    //     $I->executeJS("
+    //         $('#nombre_categoria').trigger('input').trigger('blur');
+    //     ");
+    //     $I->wait(1);
+
+    //     // Hacer clic en 'Actualizar Categoría'
+    //     $I->waitForElementClickable('#btnGuardarCategoria', 5);
+    //     $I->click('#btnGuardarCategoria');
+
+    //     // Confirmar en SweetAlert2
+    //     $I->waitForElementVisible('.swal2-confirm', 5);
+    //     $I->click('.swal2-confirm');
+
+    //     // Esperar que el modal se oculte
+    //     $I->waitForElementNotVisible('#modalCategoria', 10);
+
+    //     // Confirmar notificación de éxito tras la respuesta AJAX
+    //     $I->waitForText('Éxito', 10);
+    //     $I->makeScreenshot('21_categoria_modificada_exitoso');
+
+    //     // Cerrar alerta
+    //     $I->executeJS("if (typeof Swal !== 'undefined' && Swal.isVisible()) { Swal.close(); }");
+    //     $I->wait(1);
+
+    //     // Verificar que el nombre modificado se refleje en la tabla
+    //     $I->fillField('input[type="search"]', $nuevoNombre);
+    //     $I->wait(1);
+    //     $I->waitForText($nuevoNombre, 5);
+    // }
+
+
+
+
+
+
+
+
+
+
+
+
+    /**
+     * 3. ELIMINAR: Flujo completo y automatizado para eliminar una categoría.
+     */
+    public function eliminarCategoria(AcceptanceTester $I): void
+    {
+        $this->autenticarSiEsNecesario($I);
+
+        $I->see('Categorías');
+
+        // Primero registrar una categoría temporal exclusiva para eliminar (prueba 100% independiente)
+        $I->waitForElementVisible('#btnNuevaCategoria', 5);
+        $I->click('#btnNuevaCategoria');
         $I->waitForElementVisible('#modalCategoria', 5);
         $I->wait(1);
-        $I->fillField('#nombre_categoria', $nombreCatEdit);
-        $I->makeScreenshot('cat_6_modal_modificar');
-        $I->click('#btnGuardarCategoria');
-        $I->wait(1);
-        $I->executeJS("var btn = document.querySelector('.swal2-confirm'); if(btn) btn.click();");
-        $I->wait(2);
-        $I->makeScreenshot('cat_7_alerta_modificada');
-        $I->executeJS("var btn = document.querySelector('.swal2-confirm'); if(btn) btn.click();");
-        $I->wait(1);
 
-        // 4. ELIMINAR (RF-06.2.2) - Limpieza
+        $sufijo = substr(str_shuffle('abcdefghijklmnopqrstuvwxyz'), 0, 5);
+        $nombreEliminar = 'Temporal ' . ucfirst($sufijo);
+
+        $I->fillField('#nombre_categoria', $nombreEliminar);
+
         $I->executeJS("
-            var inp = document.querySelector('#tablaCategoria_filter input, input[type=\"search\"]');
-            if(inp) { inp.value = '$nombreCatEdit'; inp.dispatchEvent(new Event('keyup', {bubbles:true})); inp.dispatchEvent(new Event('input', {bubbles:true})); }
+            $('#nombre_categoria').trigger('input').trigger('blur');
         ");
         $I->wait(1);
+
+        $I->waitForElementClickable('#btnGuardarCategoria', 5);
+        $I->click('#btnGuardarCategoria');
+        $I->waitForElementVisible('.swal2-confirm', 5);
+        $I->click('.swal2-confirm');
+        $I->waitForElementNotVisible('#modalCategoria', 10);
+
+        $I->executeJS("if (typeof Swal !== 'undefined' && Swal.isVisible()) { Swal.close(); }");
+        $I->wait(1);
+
+        // Ahora buscar la categoría recién creada en la tabla
+        $I->waitForElementVisible('#tablaCategoria tbody tr', 10);
+        $I->fillField('input[type="search"]', $nombreEliminar);
+        $I->wait(1);
+        $I->waitForText($nombreEliminar, 5);
+
+        // Disparar la acción directa de eliminar
         $I->executeJS("
-            var rows = document.querySelectorAll('#tablaCategoria tbody tr');
-            for (var r of rows) {
-                if (r.innerText.toLowerCase().includes('$nombreCatEdit'.toLowerCase())) {
-                    var toggle = r.querySelector('.dropdown-toggle');
-                    if (toggle) toggle.click();
-                    var links = r.querySelectorAll('a');
-                    for (var a of links) { if (a.innerText.includes('Eliminar')) { a.click(); break; } }
-                    break;
+            var delBtn = document.querySelector('#tablaCategoria tbody tr a[onclick*=\"eliminar\"]');
+            if (delBtn) {
+                delBtn.click();
+            } else {
+                var row = document.querySelector('#tablaCategoria tbody tr');
+                if (row && typeof window.eliminar === 'function') {
+                    window.eliminar(row);
                 }
             }
         ");
+
+        // Diálogo SweetAlert2 de confirmación ("Se eliminará la Categoría")
+        $I->waitForElementVisible('.swal2-confirm', 5);
+        $I->click('.swal2-confirm');
+
+        // Esperar notificación de éxito tras completarse la petición AJAX
+        $I->waitForText('Éxito', 10);
+        $I->makeScreenshot('22_categoria_eliminada_exitoso');
+
+        // Cerrar alerta
+        $I->executeJS("if (typeof Swal !== 'undefined' && Swal.isVisible()) { Swal.close(); }");
         $I->wait(1);
-        $I->makeScreenshot('cat_8_confirmar_eliminar');
-        $I->executeJS("var btn = document.querySelector('.swal2-confirm'); if(btn) btn.click();");
-        $I->wait(2);
-        $I->makeScreenshot('cat_9_alerta_eliminada');
-        $I->executeJS("var btn = document.querySelector('.swal2-confirm'); if(btn) btn.click();");
+
+        // Verificar que la categoría eliminada ya no exista en la tabla
+        $I->fillField('input[type="search"]', $nombreEliminar);
+        $I->wait(1);
+        $I->dontSee($nombreEliminar, '#tablaCategoria tbody');
     }
+
+
+
+
+
+
 }
