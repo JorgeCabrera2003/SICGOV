@@ -52,12 +52,12 @@ jobs:
       - name: Install Apache2 & PHP Apache module for /SICGOV/public routing
         run: |
           sudo apt-get update
-          sudo apt-get install -y apache2 libapache2-mod-php php-mysql php-mbstring php-gd php-curl php-xml php-zip
+          sudo apt-get install -y apache2 libapache2-mod-php php-mysql php-mbstring php-gd php-curl php-xml php-zip mariadb-client
           sudo a2enmod rewrite
           sudo chmod o+x /home /home/runner /home/runner/work "$(dirname "${{ github.workspace }}")" || true
           sudo chmod -R a+rX "${{ github.workspace }}"
-          mkdir -p "${{ github.workspace }}/storage/backups" "${{ github.workspace }}/public/assets/img/uploads" "${{ github.workspace }}/public/assets/img/empleados"
-          sudo chmod -R a+rwX "${{ github.workspace }}/storage" "${{ github.workspace }}/public/assets/img"
+          mkdir -p "${{ github.workspace }}/logs" "${{ github.workspace }}/storage/backups" "${{ github.workspace }}/public/assets/img/uploads" "${{ github.workspace }}/public/assets/img/empleados"
+          sudo chmod -R a+rwX "${{ github.workspace }}/logs" "${{ github.workspace }}/storage" "${{ github.workspace }}/public/assets/img"
           sudo ln -sfn "${{ github.workspace }}" /var/www/html/SICGOV
           cat << 'EOF' | sudo tee /etc/apache2/conf-available/sicgov.conf
           ServerName localhost
@@ -114,11 +114,50 @@ jobs:
           if [ -n "${{ inputs.test_target }}" ]; then
             TARGET="Acceptance ${{ inputs.test_target }}"
           fi
-          php vendor/bin/codecept run $TARGET --env ci --steps --html
+          php vendor/bin/codecept run $TARGET --env ci --steps --html --xml
+
+      - name: Publish Codeception E2E summary
+        if: always()
+        run: |
+          php -r '
+          $p = "tests/_output/report.xml";
+          if (!file_exists($p)) exit(0);
+          $xml = @simplexml_load_file($p);
+          if (!$xml) exit(0);
+          $ts = $xml->testsuite;
+          $tests = (int)($ts["tests"] ?? 0);
+          $fails = (int)($ts["failures"] ?? 0);
+          $errs  = (int)($ts["errors"] ?? 0);
+          $lines = [
+            "### Resumen Codeception E2E (Headless Chrome)",
+            "- **Escenarios ejecutados:** {$tests}",
+            "- **Aprobados:** " . ($tests - $fails - $errs) . " | **Fallidos:** {$fails} | **Errores:** {$errs}",
+          ];
+          $issues = $xml->xpath("//failure|//error");
+          if ($issues) {
+            $lines[] = "";
+            $lines[] = "| Prueba | Tipo | Detalle |";
+            $lines[] = "|---|---|---|";
+            foreach ($issues as $node) {
+              $tc = $node->xpath("..")[0];
+              $name = (string)$tc["name"];
+              $msg = str_replace(["\r", "\n", "|"], [" ", " ", "/"], trim((string)$node));
+              $short = substr($msg, 0, 140);
+              echo "::error::{$name} -> " . substr($msg, 0, 350) . "\n";
+              $lines[] = "| {$name} | " . $node->getName() . " | {$short} |";
+            }
+          }
+          $summary = getenv("GITHUB_STEP_SUMMARY");
+          if ($summary) file_put_contents($summary, implode("\n", $lines) . "\n", FILE_APPEND);
+          '
 
       - name: Collect Apache error log
         if: always()
-        run: sudo cp /var/log/apache2/error.log tests/_output/apache-error.log 2>/dev/null || true
+        run: |
+          if [ -f /var/log/apache2/error.log ]; then
+            sudo cp /var/log/apache2/error.log tests/_output/apache-error.log
+            sudo chmod 644 tests/_output/apache-error.log
+          fi
 
       - name: Upload Codeception reports & debug screenshots
         if: always()

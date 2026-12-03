@@ -175,7 +175,11 @@ jobs:
 
       - name: Upload Newman API audit artifacts
         if: always()
-        run: sudo cp /var/log/apache2/error.log tests/_output/newman/apache-error.log 2>/dev/null || true
+        run: |
+          if [ -f /var/log/apache2/error.log ]; then
+            sudo cp /var/log/apache2/error.log tests/_output/newman/apache-error.log
+            sudo chmod 644 tests/_output/newman/apache-error.log
+          fi
 
       - name: Publish Newman artifacts
         if: always()
